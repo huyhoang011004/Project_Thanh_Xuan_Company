@@ -82,12 +82,12 @@ Monorepo 5 app, chạy lệnh tại đúng thư mục app:
 2. **Cơ chế Triage & Leo thang từ `Gemini 4 Hydrogen (Medium)` (Phiên chính):**
    - *Yêu cầu nhỏ (1–2 file):* Tự xử lý trực tiếp (tránh tốn overhead tạo subagent).
    - *Yêu cầu vừa / rõ phạm vi:* `Medium` tự phân tích, chia nhỏ việc tách biệt file/app và giao cho các subagent theo bảng bên dưới.
-   - *Yêu cầu quá phức tạp* (kiến trúc đa app/module, đổi DB schema MongoDB/Auth/Idempotency, concurrency): Giao phân tích cho **`hydrogen-high`** (hoặc **`hydrogen-xhigh`** nếu cực khó) qua `bash .agents/scripts/subagent-run.sh --role hydrogen-high --mode plan ...` để phân rã thành các sub-task rõ ranh giới file, rồi `Medium` nhận kết quả đó chia việc cho subagent thực thi.
+   - *Yêu cầu quá phức tạp* (kiến trúc đa app/module, đổi DB schema MongoDB/Auth/Idempotency, concurrency): Giao phân tích cho **`hydrogen-high`** (hoặc **`hydrogen-xhigh`** nếu cực khó) qua `node .agents/scripts/subagent-run.mjs --role hydrogen-high --mode plan ...` *(trên Linux có thể dùng `bash .agents/scripts/subagent-run.sh`)* để phân rã thành các sub-task rõ ranh giới file, rồi `Medium` nhận kết quả đó chia việc cho subagent thực thi.
 3. **Bảng phân tầng Subagent (Gemini chủ lực — Claude hạn chế dùng vì quota ít):**
    - **Native `invoke_subagent` (tác vụ nhẹ không cần chọn tier chi tiết):**
      - `Model="flash"` / `"flash_lite"` (`TypeName="research"` | `"self"`): khảo sát repo, đọc docs, thu thập `git diff`, sync 5 trụ cột docs cuối `/act`.
      - `Model="inherit"`: chạy song song 1 nhánh code cùng tier `Medium`.
-   - **CLI `bash .agents/scripts/subagent-run.sh --role <role> --mode <plan|default>` (khi cần chỉ định đúng mức):**
+   - **CLI `node .agents/scripts/subagent-run.mjs --role <role> --mode <plan|default>` *(hoặc `bash .agents/scripts/subagent-run.sh` trên Linux)* (khi cần chỉ định đúng mức):**
      - `flash-low` / `flash-medium`: quét log, grep, đọc/tóm tắt file lớn, đồng bộ docs.
      - `flash-high`: viết unit test, chỉnh UI/component theo mẫu có sẵn, `/fix` đơn giản.
      - `hydrogen-low`: code CRUD/DTO/hook rõ spec, chi phí thấp hơn `Medium`.

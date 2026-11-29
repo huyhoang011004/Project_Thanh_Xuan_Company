@@ -172,7 +172,8 @@
       "lightFix": "flash_lite"
     },
     "cliRunner": {
-      "script": ".agents/scripts/subagent-run.sh",
+      "script": ".agents/scripts/subagent-run.mjs",
+      "bashWrapper": ".agents/scripts/subagent-run.sh",
       "geminiRoles": [
         "flash-low",
         "flash-medium",
