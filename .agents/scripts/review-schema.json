@@ -1,0 +1,26 @@
+{
+  "type": "object",
+  "properties": {
+    "verdict": {
+      "type": "string",
+      "enum": ["PASS", "BLOCKED"],
+      "description": "PASS nếu không có lỗi Blocker; BLOCKED nếu có ít nhất 1 lỗi cần worker sửa trước khi chốt DoD."
+    },
+    "summary": {
+      "type": "string",
+      "description": "Tóm tắt nhận xét độc lập trong 2-4 câu."
+    },
+    "blockers": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Danh sách lỗi nghiêm trọng kèm path:line và hướng xử lý ngắn gọn."
+    },
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Danh sách cảnh báo hoặc điểm cần lưu ý kèm path:line."
+    }
+  },
+  "required": ["verdict", "summary", "blockers", "warnings"],
+  "additionalProperties": false
+}

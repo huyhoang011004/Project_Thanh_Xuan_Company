@@ -54,6 +54,11 @@ const allowStop = () => {
 };
 
 (async () => {
+  // Bỏ qua verify-on-stop cho phiên subagent chỉ-đọc (plan/review) hoặc khi bật --no-verify
+  if (process.env.AGY_SKIP_STOP_VERIFY === '1' || process.env.AGY_SUBAGENT_MODE === 'plan') {
+    return allowStop();
+  }
+
   let input;
   try {
     input = JSON.parse(await readStdin());
@@ -82,18 +87,23 @@ const allowStop = () => {
     return allowStop();
   }
 
-  const root = (input.workspacePaths || [])[0];
+  const root = (input.workspacePaths || [])[0] || input.cwd;
   if (!root) return allowStop();
+
+  // Hỗ trợ cả workspace ở repo root lẫn khi subagent chạy với --app <name> (cwd ở app con)
+  const rootBase = path.basename(root);
+  const candidateApps = APPS.includes(rootBase)
+    ? [{ app: rootBase, appDir: root }]
+    : APPS.map((app) => ({ app, appDir: path.join(root, app) }));
 
   const appsToVerify = [];
 
-  for (const app of APPS) {
-    const appDir = path.join(root, app);
+  for (const { app, appDir } of candidateApps) {
     if (!fs.existsSync(appDir)) continue;
     if (!fs.existsSync(path.join(appDir, 'package.json'))) continue;
     if (!fs.existsSync(path.join(appDir, 'node_modules'))) continue;
 
-    // Kiểm tra thay đổi trong từng sub-repository
+    // Kiểm tra thay đổi trong từng app/sub-directory
     const git = spawnSync('git', ['status', '--porcelain', '.'], { cwd: appDir, encoding: 'utf8' });
     if (git.status !== 0 || !git.stdout) continue;
 
@@ -106,7 +116,7 @@ const allowStop = () => {
       });
 
     if (hasTsChanges) {
-      appsToVerify.push(app);
+      appsToVerify.push({ app, appDir });
     }
   }
 
@@ -118,8 +128,7 @@ const allowStop = () => {
   }
 
   const results = await Promise.all(
-    appsToVerify.map(async (app) => {
-      const appDir = path.join(root, app);
+    appsToVerify.map(async ({ app, appDir }) => {
       const r = await runTypecheck(TYPECHECK_CMD, appDir, TIMEOUT_MS);
       if (r.status !== 0) {
         const out = r.output.split('\n').filter(Boolean).slice(0, 30).join('\n');

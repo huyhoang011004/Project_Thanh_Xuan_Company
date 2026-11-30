@@ -143,6 +143,7 @@
       ".agents/rules/GEMINI.md",
       ".agents/rules/backend.md",
       ".agents/rules/frontend.md",
+      ".agents/rules/orchestrator.md",
       ".agents/rules/readme.md"
     ],
     "strictMode": true,
@@ -174,6 +175,8 @@
     "cliRunner": {
       "script": ".agents/scripts/subagent-run.mjs",
       "bashWrapper": ".agents/scripts/subagent-run.sh",
+      "reviewSchema": ".agents/scripts/review-schema.json",
+      "scopedFlags": ["--app", "--no-skills", "--no-verify", "--json-schema"],
       "geminiRoles": [
         "flash-low",
         "flash-medium",
@@ -187,6 +190,13 @@
         "sonnet",
         "opus"
       ],
+      "independentReviewGate": {
+        "enabled": true,
+        "trigger": "After worker subagent reports back to orchestrator",
+        "defaultRole": "hydrogen-high",
+        "criticalRole": "opus",
+        "mode": "plan"
+      },
       "note": "Ưu tiên Gemini theo từng tier; hạn chế dùng Claude vì hạn mức ít"
     }
   }

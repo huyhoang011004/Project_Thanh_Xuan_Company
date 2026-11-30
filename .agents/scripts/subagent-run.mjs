@@ -30,8 +30,16 @@ const LABELS = {
   "claude-opus-4-6-thinking": "Claude Opus 4.6",
 };
 
+const APP_TO_DIR = {
+  backend: "be-nestjs-thanhxuan",
+  web: "fe-nextjs-thanhxuan-laundry",
+  internal: "fe-react-thanhxuan-internal",
+  moving: "fe-nextjs-chuyennhatietkiem",
+  admin: "fe-react-thanhxuan-admin",
+};
+
 const usage = () => {
-  console.log(`Usage: node .agents/scripts/subagent-run.mjs (--role <role> | --model <slug>) [--mode <plan|default|accept-edits|auto>] (--prompt "..." | --prompt-file <path>) [--cwd <dir>] [--timeout <sec>] [--raw-json]
+  console.log(`Usage: node .agents/scripts/subagent-run.mjs (--role <role> | --model <slug>) [--mode <plan|default|accept-edits|auto>] [--app <backend|web|internal|moving|admin>] [--no-skills] [--no-verify] [--json-schema <json|path>] (--prompt "..." | --prompt-file <path>) [--cwd <dir>] [--timeout <sec>] [--raw-json]
 
 Gemini Roles (chủ lực):
   flash-low       -> gemini-3.8-flash-low       (quét file, grep, docs-sync, tóm tắt log)
@@ -47,8 +55,14 @@ Claude Roles (hạn mức ít - dùng tiết kiệm):
   opus            -> claude-opus-4-6-thinking   (second-opinion review / kiến trúc trọng yếu)
 
 Modes:
-  plan            -> chỉ-đọc, phân tích / lập kế hoạch / review (mặc định)
-  default         -> cho phép sửa file & chạy lệnh trong phạm vi prompt`);
+  plan            -> chỉ-đọc, phân tích / lập kế hoạch / review (mặc định; tự bỏ qua Stop hook typecheck)
+  default         -> cho phép sửa file & chạy lệnh trong phạm vi prompt
+
+Options:
+  --app <name>          -> tự đặt --cwd vào thư mục app (backend|web|internal|moving|admin)
+  --no-skills           -> truyền --disable-slash-commands để tắt mở rộng skill/slash command
+  --no-verify           -> bỏ qua Stop hook verify-on-stop (tự động bật khi --mode plan)
+  --json-schema <spec>  -> truyền --json-schema (chuỗi JSON hoặc file) để ép cấu trúc output`);
 };
 
 const readStdin = () =>
@@ -67,6 +81,10 @@ const parseArgs = (argv) => {
     prompt: "",
     promptFile: "",
     workdir: "",
+    app: "",
+    noSkills: false,
+    noVerify: false,
+    jsonSchema: "",
     timeoutSec: 300,
     rawJson: false,
     help: false,
@@ -88,6 +106,10 @@ const parseArgs = (argv) => {
     else if (arg === "--prompt") opts.prompt = next();
     else if (arg === "--prompt-file") opts.promptFile = next();
     else if (arg === "--cwd") opts.workdir = next();
+    else if (arg === "--app") opts.app = next();
+    else if (arg === "--no-skills") opts.noSkills = true;
+    else if (arg === "--no-verify") opts.noVerify = true;
+    else if (arg === "--json-schema") opts.jsonSchema = next();
     else if (arg === "--timeout") opts.timeoutSec = Number(next()) || 300;
     else if (arg === "--raw-json") opts.rawJson = true;
     else if (arg === "-h" || arg === "--help") opts.help = true;
@@ -131,11 +153,24 @@ const main = async () => {
   }
 
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const repoRoot = path.resolve(__dirname, "..", "..");
+  if (opts.app && !APP_TO_DIR[opts.app]) {
+    console.error(`Error: invalid --app '${opts.app}'. Valid: ${Object.keys(APP_TO_DIR).join(", ")}`);
+    process.exit(2);
+  }
   const workdir = opts.workdir
     ? path.resolve(opts.workdir)
-    : path.resolve(__dirname, "..", "..");
+    : opts.app
+      ? path.join(repoRoot, APP_TO_DIR[opts.app])
+      : repoRoot;
 
   const agyArgs = ["--model", model, "--output-format", "json"];
+  if (opts.noSkills) {
+    agyArgs.push("--disable-slash-commands");
+  }
+  if (opts.jsonSchema) {
+    agyArgs.push("--json-schema", opts.jsonSchema);
+  }
   if (opts.mode === "plan") {
     agyArgs.push("--mode", "plan");
   } else if (opts.mode === "accept-edits" || opts.mode === "auto") {
@@ -146,10 +181,17 @@ const main = async () => {
   }
   agyArgs.push("-p", prompt);
 
+  const subagentEnv = {
+    ...process.env,
+    AGY_SUBAGENT_MODE: opts.mode,
+    ...(opts.noVerify || opts.mode === "plan" ? { AGY_SKIP_STOP_VERIFY: "1" } : {}),
+  };
+
   // Không truyền --effort vì slug đã cố định tier và Claude models trong agy không hỗ trợ --effort
   const result = await new Promise((resolve) => {
     const child = spawn("agy", agyArgs, {
       cwd: workdir,
+      env: subagentEnv,
       shell: false,
       stdio: ["ignore", "pipe", "pipe"],
     });
