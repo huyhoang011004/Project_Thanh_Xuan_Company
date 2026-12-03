@@ -8,6 +8,7 @@ Nguồn quy ước tối thiểu luôn nạp cho mọi agent trong hệ sinh th�
 
 ## 1. Nguyên tắc cốt lõi & An toàn
 
+- **Đồng bộ Git đầu phiên:** Đầu mỗi phiên làm việc mới, kiểm tra `git status` và `git pull` code mới nhất về trước khi đọc/sửa code (nếu working tree có thay đổi chưa commit hoặc conflict thì báo user trước, không tự ý ghi đè).
 - **Dẫn chứng:** Mọi nhận định về code hiện có phải kèm `path:line`. Chưa xác minh được thì nêu rõ.
 - **Nguồn sự thật:** Code là hiện trạng; Plan là ý định thay đổi; 5 trụ cột tài liệu trong `.agents/docs/` (`SRS_SDD.md`, `.agents/docs/srs_sdd/srs_sdd_<app>.md`, `DATABASE_DICTIONARY.md`, `CODEBASE_ATLAS.md`, `CHANGELOG.md`) phản ánh kiến trúc sau khi hoàn tất.
 - **Phân định 2 luồng công việc:**
