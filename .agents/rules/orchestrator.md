@@ -16,23 +16,21 @@ Tài liệu dành riêng cho **Orchestrator (phiên chính)** khi phân rã vi�
 
 ## 2. Bảng Phân Tầng Subagent (Gemini chủ lực — Claude hạn chế)
 
-- **Native `invoke_subagent` (tác vụ nhẹ không cần chọn tier chi tiết):**
-  - `Model="flash"` / `"flash_lite"` (`TypeName="research"` | `"self"`): khảo sát repo, đọc docs, thu thập `git diff`, sync 5 trụ cột docs cuối `/act`.
-  - `Model="inherit"`: chạy song song 1 nhánh code cùng tier `Medium`.
-- **CLI `node .agents/scripts/subagent-run.mjs --role <role> --mode <plan|default>` *(hoặc `bash .agents/scripts/subagent-run.sh`)*:**
-  - `flash-low` / `flash-medium`: quét log, grep, đọc/tóm tắt file lớn, đồng bộ docs.
-  - `flash-high`: viết unit test, chỉnh UI/component theo mẫu có sẵn, `/fix` đơn giản.
-  - `hydrogen-low`: code CRUD/DTO/hook rõ spec, chi phí thấp hơn `Medium`.
-  - `hydrogen-medium`: triển khai module Service/Feature hoàn chỉnh theo plan.
-  - `hydrogen-high` / `hydrogen-xhigh`: leo thang phân tích yêu cầu phức tạp (`--mode plan`), truy vết bug khó, review chuyên sâu.
+- **Native `invoke_subagent` (tác vụ nhẹ hoặc fallback khi không dùng CLI):**
+  - `Model="flash_lite"` (`TypeName="research"` | `"self"`): nhánh nhẹ, tiết kiệm cho khảo sát repo, đọc docs, thu thập `git diff`, sync 5 trụ cột docs cuối `/act`.
+  - `Model="inherit"` | `"flash"` | `"pro"`: đều chạy **Gemini 4 Hydrogen** (`inherit` giữ nguyên mức suy luận của phiên chính; `flash`/`pro` dùng cho nhánh song song hoặc phân tích sâu).
+- **CLI `node .agents/scripts/subagent-run.mjs --role <role> [--effort <low|medium|high|xhigh|max>] --mode <plan|default>` *(hoặc `bash .agents/scripts/subagent-run.sh`)*:**
+  - `hydrogen-low` *(hoặc `--role hydrogen --effort low`)*: quét log, grep, đọc/tóm tắt file lớn, đồng bộ docs, code CRUD/DTO/hook rõ spec.
+  - `hydrogen-medium` *(hoặc `--role hydrogen --effort medium`)*: triển khai module Service/Feature hoàn chỉnh theo plan, viết unit test, chỉnh UI/component, `/fix` vừa.
+  - `hydrogen-high` / `hydrogen-xhigh` *(hoặc `--effort high|xhigh|max`)*: leo thang phân tích yêu cầu phức tạp (`--mode plan`), truy vết bug khó, review chuyên sâu.
   - `sonnet` / `opus` *(Hạn mức rất ít — HẠN CHẾ)*: Chỉ dùng khi thật cần (`opus --mode plan` cho phản biện chéo độc lập module tài chính/bảo mật trọng yếu, hoặc `sonnet` backup khi quota Gemini căng).
   - *(Backup xoay profile OAuth khi cần:* `/usr/local/bin/spawn-worker <low|medium|high> "<nhiệm vụ>"`*).*
 
 ## 3. Quy Tắc Đặt Tên Hiển Thị & An Toàn Song Song (BẮT BUỘC)
 
 - Mọi lần gọi subagent đều phải ghi rõ tên model và mức trong ngoặc đơn `()` ngay sau tên subagent ở `Role` (`invoke_subagent`), `toolSummary` (`subagent-run.sh`), và khi báo cáo cho user:
-  - Ví dụ `invoke_subagent`: `Role="Frontend Fix Worker (Gemini 3.8 Flash)"`, `Role="Repo Research (Gemini Flash Lite)"`, `Role="Backend Worker (Gemini 4 Hydrogen - Medium)"`.
-  - Ví dụ `subagent-run.sh`: `toolSummary="UI Fix (Gemini 3.8 Flash - High)"`, `toolSummary="Docs Sync (Gemini 3.8 Flash - Low)"`, `toolSummary="Plan Escalation (Gemini 4 Hydrogen - High)"`, `toolSummary="Second Opinion (Claude Opus 4.6)"`.
+  - Ví dụ `invoke_subagent`: `Role="Docs Sync Worker (Gemini Flash Lite)"`, `Role="Repo Research (Gemini Flash Lite)"`, `Role="Backend Worker (Gemini 4 Hydrogen - Medium)"`.
+  - Ví dụ `subagent-run.sh`: `toolSummary="UI Fix (Gemini 4 Hydrogen - Low)"`, `toolSummary="Docs Sync (Gemini 4 Hydrogen - Low)"`, `toolSummary="Plan Escalation (Gemini 4 Hydrogen - High)"`, `toolSummary="Second Opinion (Claude Opus 4.6)"`.
 - Không truyền `--effort` khi gọi Claude; khi chạy nhiều worker ghi file song song, bắt buộc chỉ định danh sách file sở hữu tách biệt 100%.
 
 ## 4. Scoped Subagent Context (Tiết kiệm Token)

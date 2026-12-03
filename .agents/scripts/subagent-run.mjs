@@ -1,33 +1,39 @@
 #!/usr/bin/env node
 // Cross-platform subagent runner qua Antigravity CLI (`agy`) cho Windows & Linux/VPS.
-// Cho phép chọn chính xác tier (flash-low..hydrogen-xhigh, sonnet, opus) và log chi tiết token usage.
+// Cho phép chọn model & mức suy luận (hydrogen + --effort low..max, hydrogen-low..xhigh, sonnet, opus) và log chi tiết token usage.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ROLE_TO_MODEL = {
-  "flash-low": "gemini-3.8-flash-low",
-  "flash-medium": "gemini-3.8-flash-medium",
-  "flash-high": "gemini-3.8-flash-high",
-  "hydrogen-low": "gemini-4-hydrogen-low",
-  "hydrogen-medium": "gemini-4-hydrogen-medium",
-  "hydrogen-high": "gemini-4-hydrogen-high",
-  "hydrogen-xhigh": "gemini-4-hydrogen-xhigh",
-  sonnet: "claude-sonnet-4-6",
-  opus: "claude-opus-4-6-thinking",
+const EFFORT_LEVELS = new Set(["low", "medium", "high", "xhigh", "max"]);
+
+const ROLE_TO_CONFIG = {
+  hydrogen: { model: "gemini-4-hydrogen", effort: "" },
+  "hydrogen-low": { model: "gemini-4-hydrogen", effort: "low" },
+  "hydrogen-medium": { model: "gemini-4-hydrogen", effort: "medium" },
+  "hydrogen-high": { model: "gemini-4-hydrogen", effort: "high" },
+  "hydrogen-xhigh": { model: "gemini-4-hydrogen", effort: "xhigh" },
+  sonnet: { model: "claude-sonnet-4-6", effort: "" },
+  opus: { model: "claude-opus-4-6-thinking", effort: "" },
 };
 
 const LABELS = {
-  "gemini-3.8-flash-low": "Gemini 3.8 Flash - Low",
-  "gemini-3.8-flash-medium": "Gemini 3.8 Flash - Medium",
-  "gemini-3.8-flash-high": "Gemini 3.8 Flash - High",
+  "gemini-4-hydrogen": "Gemini 4 Hydrogen",
   "gemini-4-hydrogen-low": "Gemini 4 Hydrogen - Low",
   "gemini-4-hydrogen-medium": "Gemini 4 Hydrogen - Medium",
   "gemini-4-hydrogen-high": "Gemini 4 Hydrogen - High",
   "gemini-4-hydrogen-xhigh": "Gemini 4 Hydrogen - XHigh",
   "claude-sonnet-4-6": "Claude Sonnet 4.6",
   "claude-opus-4-6-thinking": "Claude Opus 4.6",
+};
+
+const EFFORT_LABELS = {
+  low: "Low",
+  medium: "Medium",
+  high: "High",
+  xhigh: "XHigh",
+  max: "Max",
 };
 
 const APP_TO_DIR = {
@@ -39,26 +45,25 @@ const APP_TO_DIR = {
 };
 
 const usage = () => {
-  console.log(`Usage: node .agents/scripts/subagent-run.mjs (--role <role> | --model <slug>) [--mode <plan|default|accept-edits|auto>] [--app <backend|web|internal|moving|admin>] [--no-skills] [--no-verify] [--json-schema <json|path>] (--prompt "..." | --prompt-file <path>) [--cwd <dir>] [--timeout <sec>] [--raw-json]
+  console.log(`Usage: node .agents/scripts/subagent-run.mjs (--role <role> | --model <slug>) [--effort <low|medium|high|xhigh|max>] [--mode <plan|default|accept-edits|auto>] [--app <backend|web|internal|moving|admin>] [--no-skills] [--no-verify] [--json-schema <json|path>] (--prompt "..." | --prompt-file <path>) [--cwd <dir>] [--timeout <sec>] [--raw-json]
 
-Gemini Roles (chủ lực):
-  flash-low       -> gemini-3.8-flash-low       (quét file, grep, docs-sync, tóm tắt log)
-  flash-medium    -> gemini-3.8-flash-medium    (khảo sát đa file, cập nhật docs)
-  flash-high      -> gemini-3.8-flash-high      (viết test/UI theo mẫu, /fix đơn giản)
-  hydrogen-low    -> gemini-4-hydrogen-low      (code CRUD/DTO/hook theo spec rõ)
-  hydrogen-medium -> gemini-4-hydrogen-medium   (triển khai module BE/FE theo plan)
-  hydrogen-high   -> gemini-4-hydrogen-high     (phân tích yêu cầu phức tạp, /plan, /review sâu)
-  hydrogen-xhigh  -> gemini-4-hydrogen-xhigh    (kiến trúc cực khó, concurrency/security audit)
+Gemini Roles (chủ lực — Gemini 4 Hydrogen):
+  hydrogen        -> gemini-4-hydrogen (+ --effort <level>)
+  hydrogen-low    -> gemini-4-hydrogen --effort low    (quét file, grep, docs-sync, CRUD/DTO theo spec rõ)
+  hydrogen-medium -> gemini-4-hydrogen --effort medium (triển khai module BE/FE theo plan, sửa code vừa)
+  hydrogen-high   -> gemini-4-hydrogen --effort high   (phân tích yêu cầu phức tạp, /plan, /review sâu)
+  hydrogen-xhigh  -> gemini-4-hydrogen --effort xhigh  (kiến trúc cực khó, concurrency/security audit)
 
 Claude Roles (hạn mức ít - dùng tiết kiệm):
-  sonnet          -> claude-sonnet-4-6          (backup worker code / fix)
-  opus            -> claude-opus-4-6-thinking   (second-opinion review / kiến trúc trọng yếu)
+  sonnet          -> claude-sonnet-4-6                 (backup worker code / fix)
+  opus            -> claude-opus-4-6-thinking          (second-opinion review / kiến trúc trọng yếu)
 
 Modes:
   plan            -> chỉ-đọc, phân tích / lập kế hoạch / review (mặc định; tự bỏ qua Stop hook typecheck)
   default         -> cho phép sửa file & chạy lệnh trong phạm vi prompt
 
 Options:
+  --effort <level>      -> chọn mức suy luận: low | medium | high | xhigh | max (áp dụng cho Gemini)
   --app <name>          -> tự đặt --cwd vào thư mục app (backend|web|internal|moving|admin)
   --no-skills           -> truyền --disable-slash-commands để tắt mở rộng skill/slash command
   --no-verify           -> bỏ qua Stop hook verify-on-stop (tự động bật khi --mode plan)
@@ -77,6 +82,7 @@ const parseArgs = (argv) => {
   const opts = {
     role: "",
     modelOverride: "",
+    effort: "",
     mode: "plan",
     prompt: "",
     promptFile: "",
@@ -102,6 +108,7 @@ const parseArgs = (argv) => {
 
     if (arg === "--role") opts.role = next();
     else if (arg === "--model") opts.modelOverride = next();
+    else if (arg === "--effort") opts.effort = next().toLowerCase();
     else if (arg === "--mode") opts.mode = next();
     else if (arg === "--prompt") opts.prompt = next();
     else if (arg === "--prompt-file") opts.promptFile = next();
@@ -129,12 +136,24 @@ const main = async () => {
     process.exit(0);
   }
 
-  const model = opts.modelOverride || ROLE_TO_MODEL[opts.role];
-  if (!model) {
+  if (opts.effort && !EFFORT_LEVELS.has(opts.effort)) {
+    console.error(`Error: invalid --effort '${opts.effort}'. Valid: ${[...EFFORT_LEVELS].join(", ")}`);
+    process.exit(2);
+  }
+
+  const roleCfg = ROLE_TO_CONFIG[opts.role];
+  const rawModel = opts.modelOverride || roleCfg?.model;
+  if (!rawModel) {
     console.error("Error: specify valid --role or --model.");
     usage();
     process.exit(2);
   }
+
+  const effort = opts.effort || roleCfg?.effort || "";
+  const isClaude = rawModel.startsWith("claude-");
+  const model = !isClaude && opts.effort
+    ? rawModel.replace(/-(low|medium|high|xhigh|max)$/, "")
+    : rawModel;
 
   let prompt = opts.prompt;
   if (opts.promptFile) {
@@ -165,6 +184,9 @@ const main = async () => {
       : repoRoot;
 
   const agyArgs = ["--model", model, "--output-format", "json"];
+  if (effort && !isClaude) {
+    agyArgs.push("--effort", effort);
+  }
   if (opts.noSkills) {
     agyArgs.push("--disable-slash-commands");
   }
@@ -187,7 +209,7 @@ const main = async () => {
     ...(opts.noVerify || opts.mode === "plan" ? { AGY_SKIP_STOP_VERIFY: "1" } : {}),
   };
 
-  // Không truyền --effort vì slug đã cố định tier và Claude models trong agy không hỗ trợ --effort
+  // Claude models trong agy không hỗ trợ --effort; Gemini truyền --effort khi được cấu hình
   const result = await new Promise((resolve) => {
     const child = spawn("agy", agyArgs, {
       cwd: workdir,
@@ -221,14 +243,14 @@ const main = async () => {
 
   if (result.err?.code === "ENOENT") {
     console.error(
-      "[subagent-run] CLI 'agy' không có trong PATH. Hãy dùng native invoke_subagent(Model='flash'|'flash_lite'|'inherit'|'pro') để thay thế.",
+      "[subagent-run] CLI 'agy' không có trong PATH. Hãy dùng native invoke_subagent(Model='flash_lite'|'inherit'|'flash'|'pro') để thay thế.",
     );
     process.exit(127);
   }
 
   if (result.code !== 0) {
     console.error(
-      `[subagent-run] FAILED (exit=${result.code}, model=${model}, mode=${opts.mode}${result.timedOut ? ", timeout" : ""})`,
+      `[subagent-run] FAILED (exit=${result.code}, model=${model}${effort && !isClaude ? `, effort=${effort}` : ""}, mode=${opts.mode}${result.timedOut ? ", timeout" : ""})`,
     );
     if (result.stderr.trim()) console.error(result.stderr.trim().slice(0, 1500));
     if (result.stdout.trim()) console.error(result.stdout.trim().slice(0, 1500));
@@ -258,9 +280,12 @@ const main = async () => {
   }
 
   const u = parsed.usage || {};
-  const label = LABELS[model] || model;
+  const baseLabel = LABELS[model] || model;
+  const label = effort && !isClaude && !baseLabel.includes(" - ")
+    ? `${baseLabel} - ${EFFORT_LABELS[effort] || effort}`
+    : baseLabel;
   console.log(
-    `[subagent-run] (${label}) model=${model} mode=${opts.mode} status=${parsed.status} turns=${parsed.num_turns ?? "?"} duration=${(parsed.duration_seconds ?? 0).toFixed(1)}s tokens(in=${u.input_tokens ?? 0},out=${u.output_tokens ?? 0},think=${u.thinking_tokens ?? 0},cache=${u.cache_read_tokens ?? 0}) id=${parsed.conversation_id ?? ""}`,
+    `[subagent-run] (${label}) model=${model}${effort && !isClaude ? ` effort=${effort}` : ""} mode=${opts.mode} status=${parsed.status} turns=${parsed.num_turns ?? "?"} duration=${(parsed.duration_seconds ?? 0).toFixed(1)}s tokens(in=${u.input_tokens ?? 0},out=${u.output_tokens ?? 0},think=${u.thinking_tokens ?? 0},cache=${u.cache_read_tokens ?? 0}) id=${parsed.conversation_id ?? ""}`,
   );
   console.log("--- RESPONSE ---");
   process.stdout.write(String(parsed.response || "").trimEnd() + "\n");

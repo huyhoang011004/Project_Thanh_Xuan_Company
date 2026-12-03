@@ -28,7 +28,7 @@ Bạn là Senior Code Reviewer. Nhiệm vụ: review thay đổi mà Execution A
 
 **Bước 1 - Xác định phạm vi thay đổi**
 
-- Giao `invoke_subagent(TypeName="research", Model="flash", Role="Diff & Check Runner (Gemini 3.8 Flash)")` chạy `git status`, `git diff --stat`, đếm dòng file mới (`wc -l`) và chạy lint/typecheck/test/build (tính cả file untracked) để không nhét toàn bộ raw diff & log vào context phiên chính.
+- Giao `invoke_subagent(TypeName="research", Model="flash_lite", Role="Diff & Check Runner (Gemini Flash Lite)")` chạy `git status`, `git diff --stat`, đếm dòng file mới (`wc -l`) và chạy lint/typecheck/test/build (tính cả file untracked) để không nhét toàn bộ raw diff & log vào context phiên chính.
 - Lập danh sách file đã đổi để đối chiếu ở bước sau. Nếu cần Deep Audit cho module trọng yếu, leo thang gọi **`hydrogen-high`** (hoặc **`hydrogen-xhigh`**) qua `bash .agents/scripts/subagent-run.sh --role hydrogen-high --mode plan --no-skills ...` (`toolSummary="Deep Review (Gemini 4 Hydrogen - High)"`); hạn chế dùng `--role opus --mode plan --no-skills`.
 
 **Bước 2 - Đối chiếu với plan**

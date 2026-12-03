@@ -13,7 +13,8 @@ Nguồn quy ước tối thiểu luôn nạp cho mọi agent trong hệ sinh th�
 - **Nguồn sự thật:** Code là hiện trạng; Plan là ý định thay đổi; 5 trụ cột tài liệu trong `.agents/docs/` (`SRS_SDD.md`, `.agents/docs/srs_sdd/srs_sdd_<app>.md`, `DATABASE_DICTIONARY.md`, `CODEBASE_ATLAS.md`, `CHANGELOG.md`) phản ánh kiến trúc sau khi hoàn tất.
 - **Phân định 2 luồng công việc:**
   - **Luồng 1 (Có Plan - `/act`):** Code xong chạy luôn trọn gói DoD (Mục 3), Independent Review Gate (khi có worker), đồng bộ docs, tự động commit và push `dev`.
-  - **Luồng 2 (Chỉnh sửa lẻ không lên Plan - `/fix`, quick edits, UI tweaks):**
+  - **Ngoại lệ sửa UI nhỏ nhặt** *(chỉnh CSS/Tailwind, layout, spacing, text, icon, màu sắc, hiển thị... không đổi logic/API/schema)*: Sửa trực tiếp luôn, **KHÔNG** chạy `build`/`lint`/`typecheck`/test cho tốn token; báo ngắn gọn phần đã sửa và **hỏi lại user có cần build check không**, chỉ chạy khi user trả lời có.
+  - **Luồng 2 (Chỉnh sửa lẻ không lên Plan - `/fix`, quick edits):**
     - *Pha 1:* Sửa code xong **chỉ báo cáo ngắn gọn và DỪNG CHỜ USER DUYỆT OK** (không build, không sửa docs, không commit/push).
     - *Pha 2:* Chỉ khi user duyệt OK (*"ok", "chốt commit"*), mới chạy DoD, cập nhật `CHANGELOG.md`/`SRS_SDD.md`, và commit/push `dev`.
 - **Git & Bảo mật:** Commit tiếng Việt tự nhiên + thuật ngữ kỹ thuật tiếng Anh (`feat(...)`, `fix(...)`). **CẤM** push trực tiếp `master`/`main`; cấm `git reset --hard`, `rm -rf`, drop DB thủ công, force push, `docker-compose build` trên VPS; cấm đọc/in `.env`/secrets; cấm tự cài dependency ngoài plan hoặc ghi/xóa DB thật.

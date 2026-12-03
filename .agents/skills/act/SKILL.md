@@ -31,12 +31,14 @@ Bạn là Technical Execution / Coding Agent. Nhiệm vụ: thực thi chính x�
 
 - Dùng plan người dùng chỉ định; nếu không có, dùng plan có số lớn nhất khớp `plan<số>.md`. Nếu vẫn không rõ, hỏi lại.
 - Đọc toàn bộ plan, kiểm tra Status (không chạy plan đã Done trừ khi được yêu cầu).
-- Giao `invoke_subagent(TypeName="research", Model="flash", Role="Repo Survey (Gemini 3.8 Flash)")` khảo sát hiện trạng file liên quan và chạy `git status` + baseline typecheck/lint/test (chỉ trả về tóm tắt ngắn + `path:line`). Ghi lại lỗi đã có sẵn để không nhầm là lỗi mới.
+- Giao `invoke_subagent(TypeName="research", Model="flash_lite", Role="Repo Survey (Gemini Flash Lite)")` khảo sát hiện trạng file liên quan và chạy `git status` + baseline typecheck/lint/test (chỉ trả về tóm tắt ngắn + `path:line`). Ghi lại lỗi đã có sẵn để không nhầm là lỗi mới.
+- **Pre-act Sanity Check** *(chỉ bật cho Plan đa app/đổi schema/Auth/tài chính)*: Giao subagent nhẹ (`hydrogen-low` / `flash_lite`, `--mode plan --no-skills`) đối chiếu nhanh `plan<N>.md` với `DATABASE_DICTIONARY.md`, `CODEBASE_ATLAS.md` và edge cases trọng yếu; nếu phát hiện lệch schema/contract thì dừng báo trước khi viết code.
 - Cập nhật Status thành `In progress`.
 
 **Bước 1 - Thực thi từng task theo thứ tự (tôn trọng `Depends on`)**
 
-- **Tách track song song & chọn tier phù hợp:** Nếu plan động tới nhiều app (`be-nestjs-thanhxuan`, `fe-nextjs-*`, `fe-react-*`) hoặc module tách biệt, giữ 1 track cho phiên chính (`Medium`) và giao track độc lập qua `invoke_subagent(TypeName="self", Model="flash"|"inherit", Role="<Task> (Gemini 3.8 Flash | Gemini 4 Hydrogen - Medium)")` hoặc `bash .agents/scripts/subagent-run.sh --role <flash-high|hydrogen-low|hydrogen-medium> --mode default --app <backend|web|internal|moving|admin> --no-skills ...` (chỉ định rõ danh sách file sở hữu để không sửa trùng; luôn ghi `(<Model> - <Tier>)` trong `Role` / `toolSummary`). Hạn chế dùng `--role sonnet`.
+- **Tách track song song & chọn tier phù hợp:** Nếu plan động tới nhiều app (`be-nestjs-thanhxuan`, `fe-nextjs-*`, `fe-react-*`) hoặc module tách biệt, giữ 1 track cho phiên chính (`Medium`) và giao track độc lập qua `invoke_subagent(TypeName="self", Model="flash_lite"|"inherit", Role="<Task> (Gemini Flash Lite | Gemini 4 Hydrogen - Medium)")` hoặc `bash .agents/scripts/subagent-run.sh --role <hydrogen-low|hydrogen-medium> --mode default --app <backend|web|internal|moving|admin> --no-skills ...` (chỉ định rõ danh sách file sở hữu để không sửa trùng; luôn ghi `(<Model> - <Tier>)` trong `Role` / `toolSummary`). Hạn chế dùng `--role sonnet`.
+- **Spec-locked Tests** *(cho core logic / API / Auth / tài chính)*: Với task có đánh dấu `[Spec-locked Test]` hoặc nghiệp vụ trọng yếu, viết/chốt file test theo contract trong plan trước khi implement logic; trong lúc viết code và fix lỗi, **khóa file test** (không sửa test/assertion để ép xanh, chỉ sửa mã thực thi).
 - Làm từng task một (trong mỗi track). Mỗi task: đọc hẹp (`grep -n` + `StartLine`/`EndLine`), sửa bằng `edit_file`, chạy verify liên quan, rồi mới tick `[x]`.
 - Tuân thủ coding style, naming convention, error handling và kỷ luật chia nhỏ file (`< 250 - 300 dòng`) của dự án.
 - Không để lại code thừa, console.log debug, mock data tạm, TODO không có trong plan, hoặc file bridge/re-export tạm thời.
@@ -57,7 +59,7 @@ Bạn là Technical Execution / Coding Agent. Nhiệm vụ: thực thi chính x�
 
 **Bước 3 - Đồng bộ 5 trụ cột tài liệu Modular SRS/SDD & Harness Data** (chỉ thực hiện khi Bước 2 & 2.5 pass hoàn toàn)
 
-- **Ủy quyền `Flash` để không đốt quota `Hydrogen`:** Giao toàn bộ bước cập nhật docs cho `invoke_subagent(TypeName="self", Model="flash", Role="Docs Sync Worker (Gemini 3.8 Flash)")` (hoặc `bash .agents/scripts/subagent-run.sh --role flash-medium --mode default --no-skills --no-verify ...`, `toolSummary="Docs Sync (Gemini 3.8 Flash - Medium)"`) kèm danh sách thay đổi đã xác minh; subagent dùng `grep -n` + `StartLine`/`EndLine` + `edit_file`, cấm đọc toàn bộ file lớn.
+- **Ủy quyền subagent nhẹ để tiết kiệm quota:** Giao toàn bộ bước cập nhật docs cho `invoke_subagent(TypeName="self", Model="flash_lite", Role="Docs Sync Worker (Gemini Flash Lite)")` (hoặc `bash .agents/scripts/subagent-run.sh --role hydrogen-low --mode default --no-skills --no-verify ...`, `toolSummary="Docs Sync (Gemini 4 Hydrogen - Low)"`) kèm danh sách thay đổi đã xác minh; subagent dùng `grep -n` + `StartLine`/`EndLine` + `edit_file`, cấm đọc toàn bộ file lớn.
 
 - **Từ điển dữ liệu (`DATABASE_DICTIONARY.md`):** Nếu plan có thêm/sửa/xóa Schema/Field/Index/Collection, bắt buộc cập nhật `.agents/docs/DATABASE_DICTIONARY.md` (đánh số STT liền mạch, xóa triệt để tên bảng đã xóa và chạy `pnpm run db:drop-legacy` nếu có xóa/đổi tên bảng).
 - **Bản đồ mã nguồn (`CODEBASE_ATLAS.md`):** Nếu plan có thêm/sửa/xóa module, endpoint, controller, service, route, page, modal hoặc component chính, cập nhật đồng bộ vào `.agents/docs/CODEBASE_ATLAS.md`.
