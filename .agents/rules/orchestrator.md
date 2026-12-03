@@ -7,11 +7,14 @@ description: Quy tắc điều phối Multi-Agent, Triage, phân tầng Subagent
 
 Tài liệu dành riêng cho **Orchestrator (phiên chính)** khi phân rã việc, gọi worker subagent và kiểm soát chất lượng trước khi chốt DoD. Worker subagent đơn lẻ **không** cần nạp file này.
 
-## 1. Chiến Lược Triage & Leo Thang (từ `Gemini 4 Hydrogen (Medium)`)
+## 1. Chiến Lược Triage & Leo Thang
 
-- *Yêu cầu nhỏ (1–2 file):* Tự xử lý trực tiếp (tránh overhead tạo subagent).
+- **Hai chế độ phiên chính:**
+  - *Mặc định khuyến nghị (`Gemini 4 Hydrogen - Medium`):* Cân bằng tốc độ và độ sâu để triage, chia nhỏ việc tách biệt file/app và tự xử lý việc nhỏ (1–2 file).
+  - *Chat nhanh (`Gemini 4 Hydrogen - Low` - Lễ tân):* Chỉ trả lời nhanh và sửa UI nhỏ nhặt. Khi chạm **4 Luật Gác Cổng** (DB schema/collection, $\ge 3$ file logic, Auth/Payment/Security/Concurrency, lỗi lặp lại), **bắt buộc** điều phối qua `subagent-run.mjs --role hydrogen-medium|high|xhigh` *(tránh `invoke_subagent(Model="inherit")` vì sẽ bị kẹt ở `Low`)*.
 - *Yêu cầu vừa / rõ phạm vi:* `Medium` tự phân tích, chia nhỏ việc tách biệt file/app và giao cho subagent.
-- *Yêu cầu phức tạp* (kiến trúc đa app/module, đổi DB schema MongoDB/Auth/Idempotency, concurrency): Giao phân tích cho **`hydrogen-high`** (hoặc **`hydrogen-xhigh`** nếu cực khó) qua `node .agents/scripts/subagent-run.mjs --role hydrogen-high --mode plan --no-skills ...` *(hoặc `bash .agents/scripts/subagent-run.sh`)* để phân rã thành các sub-task rõ ranh giới file, rồi `Medium` chia việc cho worker thực thi.
+- *Yêu cầu phức tạp* (kiến trúc đa app/module, đổi DB schema MongoDB/Auth/Idempotency, concurrency): Giao phân tích cho **`hydrogen-high`** (hoặc **`hydrogen-xhigh`** nếu thiết kế DB từ đầu / cực khó) qua `node .agents/scripts/subagent-run.mjs --role hydrogen-high --mode plan --no-skills ...` *(hoặc `bash .agents/scripts/subagent-run.sh`)* để phân rã thành các sub-task rõ ranh giới file, rồi `Medium` chia việc cho worker thực thi.
+- **Auto-Escalate (Leo thang sau 2 lần fail):** Nếu tier `Low`/`Medium` sửa cùng một lỗi build/test thất bại **2 lần** liên tiếp, bắt buộc leo thang 1 lượt lên `hydrogen-high` hoặc `hydrogen-xhigh` qua `subagent-run.mjs` trước khi chạm trần dừng 3 lần.
 - **Giới hạn phiên:** Tránh giữ 1 phiên `XHigh` chạy 60–90 turn; sau `/act` nên dùng `/compact` gốc của CLI hoặc mở phiên mới trước khi `/review`.
 
 ## 2. Bảng Phân Tầng Subagent (Gemini chủ lực — Claude hạn chế)
@@ -20,9 +23,10 @@ Tài liệu dành riêng cho **Orchestrator (phiên chính)** khi phân rã vi�
   - `Model="flash_lite"` (`TypeName="research"` | `"self"`): nhánh nhẹ, tiết kiệm cho khảo sát repo, đọc docs, thu thập `git diff`, sync 5 trụ cột docs cuối `/act`.
   - `Model="inherit"` | `"flash"` | `"pro"`: đều chạy **Gemini 4 Hydrogen** (`inherit` giữ nguyên mức suy luận của phiên chính; `flash`/`pro` dùng cho nhánh song song hoặc phân tích sâu).
 - **CLI `node .agents/scripts/subagent-run.mjs --role <role> [--effort <low|medium|high|xhigh|max>] --mode <plan|default>` *(hoặc `bash .agents/scripts/subagent-run.sh`)*:**
-  - `hydrogen-low` *(hoặc `--role hydrogen --effort low`)*: quét log, grep, đọc/tóm tắt file lớn, đồng bộ docs, code CRUD/DTO/hook rõ spec.
-  - `hydrogen-medium` *(hoặc `--role hydrogen --effort medium`)*: triển khai module Service/Feature hoàn chỉnh theo plan, viết unit test, chỉnh UI/component, `/fix` vừa.
-  - `hydrogen-high` / `hydrogen-xhigh` *(hoặc `--effort high|xhigh|max`)*: leo thang phân tích yêu cầu phức tạp (`--mode plan`), truy vết bug khó, review chuyên sâu.
+  - `hydrogen-low` *(Receptionist / Survey / Docs Sync — `--effort low`)*: quét log, grep, đọc/tóm tắt file lớn, đồng bộ docs, code CRUD/DTO/hook rõ spec.
+  - `hydrogen-medium` *(Senior Dev — `--effort medium`)*: triển khai module Service/Feature hoàn chỉnh theo plan, nối API/DB, viết unit test, chỉnh UI/component, `/fix` vừa.
+  - `hydrogen-high` *(Tech Lead — `--effort high`)*: đọc toàn cục, leo thang phân tích yêu cầu phức tạp (`--mode plan`), truy vết bug khó, Independent Review Gate.
+  - `hydrogen-xhigh` *(Architect / Rescue — `--effort xhigh`)*: chỉ dùng khi thiết kế DB từ đầu, Auth/Payment/Security/Concurrency audit, hoặc giải cứu lỗi khi `Medium`/`High` fail 2 lần.
   - `sonnet` / `opus` *(Hạn mức rất ít — HẠN CHẾ)*: Chỉ dùng khi thật cần (`opus --mode plan` cho phản biện chéo độc lập module tài chính/bảo mật trọng yếu, hoặc `sonnet` backup khi quota Gemini căng).
   - *(Backup xoay profile OAuth khi cần:* `/usr/local/bin/spawn-worker <low|medium|high> "<nhiệm vụ>"`*).*
 

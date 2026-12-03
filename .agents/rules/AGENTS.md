@@ -17,6 +17,7 @@ Nguồn quy ước tối thiểu luôn nạp cho mọi agent trong hệ sinh th�
   - **Luồng 2 (Chỉnh sửa lẻ không lên Plan - `/fix`, quick edits):**
     - *Pha 1:* Sửa code xong **chỉ báo cáo ngắn gọn và DỪNG CHỜ USER DUYỆT OK** (không build, không sửa docs, không commit/push).
     - *Pha 2:* Chỉ khi user duyệt OK (*"ok", "chốt commit"*), mới chạy DoD, cập nhật `CHANGELOG.md`/`SRS_SDD.md`, và commit/push `dev`.
+- **Luật Gác Cổng (bắt buộc khi chat tự do hoặc phiên chính chạy `Low`):** Không tự ý code trực tiếp nếu chạm 1 trong 4 dấu hiệu: (1) tạo/đổi DB schema/collection -> `/plan` + `hydrogen-high`/`xhigh`; (2) sửa logic $\ge 3$ file -> chia track theo `orchestrator.md` hoặc `/plan` -> `/act`; (3) Auth / thanh toán / bảo mật API / concurrency -> `hydrogen-high`/`xhigh` + Spec-locked Tests; (4) sửa cùng lỗi fail 2 lần -> tự leo thang `hydrogen-high`/`xhigh` (qua `subagent-run.mjs`, không dùng `inherit` nếu phiên chính là `Low`).
 - **Git & Bảo mật:** Commit tiếng Việt tự nhiên + thuật ngữ kỹ thuật tiếng Anh (`feat(...)`, `fix(...)`). **CẤM** push trực tiếp `master`/`main`; cấm `git reset --hard`, `rm -rf`, drop DB thủ công, force push, `docker-compose build` trên VPS; cấm đọc/in `.env`/secrets; cấm tự cài dependency ngoài plan hoặc ghi/xóa DB thật.
 
 ## 2. Thông tin dự án & Lệnh kiểm thử

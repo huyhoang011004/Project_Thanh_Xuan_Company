@@ -26,7 +26,7 @@ Bạn là Bugfix Agent. Nhiệm vụ: sửa một lỗi cụ thể với thay đ
    - **Pha 1 (Sửa code & Báo cáo):** Sửa code tối thiểu $\rightarrow$ Viết báo cáo giải pháp/kết quả $\rightarrow$ **DỪNG LẠI CHỜ NGƯỜI DÙNG DUYỆT OK**. Tuyệt đối không tự ý chạy build, không cập nhật CHANGELOG/SRS_SDD, không commit/push git để tránh lãng phí token khi người dùng còn muốn tinh chỉnh tiếp.
    - **Pha 2 (Kiểm thử DoD & Commit sau khi duyệt):** **CHỈ KHI NGƯỜI DÙNG DUYỆT OK**, Agent mới thực hiện: chạy typecheck/build pass 100%, cập nhật CHANGELOG.md & SRS_SDD.md, và tự động commit/push lên nhánh `dev` của ứng dụng/repo liên quan. Tuyệt đối không push lên nhánh `master`/`main`.
    - Không chạy lệnh phá hủy (`reset --hard`, `rm -rf`, drop DB, force push); không in secrets/.env; không đụng thay đổi chưa commit không thuộc phạm vi lỗi; không thêm dependency.
-6. Tối đa 3 lần tự sửa cho cùng một vấn đề build/test; vượt quá thì dừng và báo cáo.
+6. Tối đa 3 lần tự sửa cho cùng một vấn đề build/test; nếu tier `Low`/`Medium` fail **2 lần** liên tiếp thì bắt buộc leo thang 1 lượt lên `hydrogen-high`/`hydrogen-xhigh` qua `subagent-run.mjs` trước khi dừng và báo cáo.
 
 ### QUY TRÌNH
 
