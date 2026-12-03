@@ -40,6 +40,7 @@ Monorepo 5 app, chạy verify tại đúng thư mục app (`pnpm lint && pnpm ex
 | :--- | :--- | :--- |
 | *"chọn màu / trau chuốt UI / chống phèn / layout chuẩn"* | `ui-ux-pro-max` | Bảng màu HSL, typography, spacing, anti-AI slop. |
 | *"tìm nguyên nhân gốc / tại sao lỗi / truy vết bug"* | `fix` | Root cause bằng chứng cớ, test hồi quy, sửa tối thiểu (2 pha). |
+- **Tìm & cài skill mở rộng (khi cần skill mới cho dự án):** Chạy `npx skills find <query>` (hoặc xem `skills.sh`) rồi cài vào `.agents/skills/` bằng `npx skills add <package>`.
 | *"tạo module backend / thêm bảng DB / viết API NestJS"* | `create-nestjs-module` | Repository Pattern, Multi-Database MongoDB, Class DTO. |
 | *"làm trang web mới / thêm tính năng CMS / form liên hệ"* | `create-nextjs-feature` | Server Components SEO, feature colocation, shadcn + Zod. |
 | *"làm màn hình vận hành / phiếu giao nhận / chấm công xưởng"* | `create-react-feature` | Mobile-first PWA, TanStack Query, offline queue, ký số Canvas. |
