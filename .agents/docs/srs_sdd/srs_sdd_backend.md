@@ -63,11 +63,11 @@ Backend API tập trung phục vụ toàn bộ các kênh tương tác của Cô
 - **Tự sinh mã phiếu chuẩn hóa:** Sinh mã định dạng `GN-XXX-DDMMYYYY` (với `XXX` là `shortCode` của partner viết hoa, `DDMMYYYY` theo ngày giao nhận giờ Việt Nam UTC+7). Nếu trùng phiếu trong ngày, cơ chế retry loop tự động thêm hậu tố phân biệt `-1`, `-2`.
 - **Chuẩn hóa ngày giao nhận & múi giờ:** Lưu `recordDate` (chuỗi ngày `YYYY-MM-DD` theo múi giờ `Asia/Ho_Chi_Minh`), mặc định ngày mai khi thủ kho soạn đồ buổi tối (17h-21h) hoặc tự động tính ngày mai khi đối tác đếm đồ bẩn trong khung giờ 21h-23h59 (`getTargetRecordDateVN`). Chặn chọn ngày đã qua.
 - **Quy trình vận hành 5 bước & Cập nhật nguyên tử chống xung đột:**
-  1. *Bước 1 (Thủ kho soạn hàng 17h-21h):* Nhập `cleanClothes.items`, ký tên thủ kho `signatures.warehouseManager` (lưu chữ ký duy nhất 1 nơi, triệt tiêu lặp Base64), sinh ảnh phiếu WebP lưu trữ Cloudinary (`slipImageUrl`). Cron Job tự động chạy lúc 12:00 trưa mỗi ngày sinh phiếu tự động theo `deliveryFrequency`. Bản ghi siêu tinh gọn không sinh các object/mảng rỗng mặc định.
-  2. *Bước 2 (Đối tác đếm đồ bẩn 21h-23h59):* Auto-save onblur từng dòng đồ bẩn qua endpoint nguyên tử `PATCH /handover/:id/dirty-item-onblur` dùng toán tử `$set` của MongoDB (ngăn chặn Race Condition), ký nhận qua `PATCH /handover/:id/partner-count-signature`.
-  3. *Bước 3 (Shipper nhận & bàn giao):* Shipper kiểm đếm, xác nhận qua `PATCH /handover/:id/shipper-confirm`. Hỗ trợ kích hoạt đếm lại `recount: { isRecount: true, status: 'PENDING' }` nếu đối tác chưa đếm hoặc nghi ngờ sai lệch.
-  4. *Bước 4 (Trạm rạch bao đếm lại xưởng):* Lọc các phiếu có `recount.isRecount === true` hoặc đồ bẩn trống số, thợ xưởng cập nhật số thực tế qua `PATCH /handover/:id/recount-actual`.
-  5. *Bước 5 (Đối tác kiểm nhận đồ sạch):* Đối tác kiểm nhận số lượng đồ sạch đã nhận, ký xác nhận qua `PATCH /handover/:id/partner-check-signature`, chuyển trạng thái phiếu sang hoàn thành dựa trên chữ ký thực tế.
+  1. *Bước 1 (Thủ kho soạn hàng 17h-21h):* Nhập `cleanClothes.items`, hỗ trợ ghi chú hàng tồn nội bộ xưởng `internalInventoryNote` (chỉ lưu CSDL nội bộ, không vẽ lên phiếu in gửi khách), ký tên thủ kho `signatures.warehouseManager` (lưu chữ ký duy nhất 1 nơi, triệt tiêu lặp Base64), sinh ảnh phiếu WebP lưu trữ Cloudinary (`slipImageUrl`). Cron Job tự động chạy lúc 12:00 trưa mỗi ngày sinh phiếu tự động theo `deliveryFrequency`. Bản ghi siêu tinh gọn không sinh các object/mảng rỗng mặc định.
+  2. *Bước 2 (Đối tác đếm đồ bẩn 21h-23h59):* Auto-save onblur từng dòng đồ bẩn (bao gồm số lượng và ghi chú từng món `note` như màu rèm, kích cỡ bọc xe, tạp dề trẻ em/nhân viên) qua endpoint nguyên tử `PATCH /handover/:id/dirty-item-onblur` dùng toán tử `$set` của MongoDB (ngăn chặn Race Condition), ký nhận qua `PATCH /handover/:id/partner-count-signature`.
+  3. *Bước 3 (Shipper nhận & bàn giao):* Shipper kiểm đếm, xác nhận qua `PATCH /handover/:id/shipper-confirm`. Hỗ trợ nút "Đếm lại" (khi quán đã đếm) hoặc "Đếm thay" (khi quán chưa đếm), kích hoạt cờ `recount: { isRecount: true, status: 'PENDING' }` nếu phát hiện chênh lệch với số quán ghi.
+  4. *Bước 4 (Trạm rạch bao đếm lại xưởng):* Lọc các phiếu có `recount.isRecount === true` hoặc đồ bẩn trống số, thợ xưởng cập nhật số thực tế qua `PATCH /handover/:id/recount-actual` hoặc `completeRecount`. Tự động bắn thông báo tức thời `HANDOVER_RECOUNT_UPDATED` tới kênh nhà hàng đối tác (`partner_${partnerId}`) để quản lý/nhân viên nhà hàng nắm rõ việc điều chỉnh số liệu khăn nhận về xưởng.
+  5. *Bước 5 (Đối tác kiểm nhận đồ sạch):* Đối tác kiểm nhận số lượng đồ sạch thực tế giao đến, đối soát so với số lượng ghi sổ của nhân viên trên phiếu hôm nay (`deliveryQuantity`), lưu `actualReceivedQuantity` và `varianceQuantity` (thiếu/dư bao nhiêu khăn, khăn nào), phân biệt rạch ròi với nợ chưa giao/giao trả, ký xác nhận qua `POST /handover/:id/receipt` (hoặc alias `/confirm-receipt`), hoàn tất quy trình giao nhận.
 - **Thư viện ảnh phiếu (`GET /handover/slip-gallery`):** Cho phép xem ảnh phiếu giao nhận theo ngày, thương hiệu, chi nhánh và khoảng thời gian.
 - **Chợ Chuyến (Job Pool) & Nhận Chuyến Nguyên Tử (Atomic Claim):**
   - Danh sách chuyến tự do (`GET /handover/pool`): Liệt kê các phiếu giao nhận chưa có tài xế phụ trách (`shipperId = null`) hoặc thuộc chi nhánh tuyến tự do (`partner.defaultShipperId = null`).
@@ -127,6 +127,12 @@ Backend API tập trung phục vụ toàn bộ các kênh tương tác của Cô
   5. `variance-incidents`: Báo cáo chênh lệch số lượng đếm lại, đồ rách hỏng và sửa đổi sau ký.
   6. `fuel-summary`: Báo cáo tiêu hao và chi phí xăng xe toàn đội.
 - Giới hạn khoảng thời gian truy vấn tối đa 31 ngày.
+- **Xuất Bảng kê nhận khăn ma trận ngày (`GET /reports/partner/:partnerId/towel-matrix-export`):**
+  - Xuất file Excel chuẩn theo form Google Sheet khách hàng yêu cầu, chu kỳ tính cước mặc định từ ngày 26 tháng trước đến ngày 25 tháng này.
+  - Bảng chính gồm 9 danh mục khăn cố định mỗi ngày (Khăn ăn xám, Khăn trắng lau ly, Khăn trắng bếp, Khăn lau bát/navi/nâu/hồng, Khăn che xe/phủ xe, Tạp dề, Chăn bay, Rèm, Bọc giỏ) kèm số lượng cái và phân loại chi tiết (ví dụ: tạp dề kid/nhân viên).
+  - Bảng phụ bên phải tự động phân loại các hạng mục bổ sung ngoài 9 danh mục kèm đơn giá theo bảng giá hợp đồng và thành tiền.
+  - Dòng cuối cùng tính tổng cộng số lượng khăn toàn kỳ bằng công thức Excel tự động (`=SUM(...)`).
+  - Phân quyền: Đại diện nhà hàng (chỉ xuất đúng chi nhánh của mình) hoặc Nhân viên nội bộ (Admin, Manager, Accountant, WarehouseManager).
 - Streaming Export bảo vệ VPS (< 512MB RAM): Xuất file Excel XLSX bằng `exceljs` ghi dòng stream và PDF bằng `pdfmake`. Hàng đợi concurrency = 1 chống tràn RAM.
 
 #### BE-FR-08: Dịch Vụ Khảo Sát Báo Giá Chuyển Nhà (`/api/v1/moving`)
@@ -139,6 +145,17 @@ Backend API tập trung phục vụ toàn bộ các kênh tương tác của Cô
 - **Quét và dọn dẹp ảnh mồ côi (02:30 sáng ngày 1 hàng tháng):** Quét đối chiếu toàn bộ file thực tế trên VPS với dữ liệu trong MongoDB. Gom các file mồ côi nén ZIP đẩy lên Google Drive `gdrive:Anh_Mo_Coi_Du_Phong/` rồi xóa triệt để khỏi VPS và Cloudinary.
 - **Dọn dẹp ảnh phụ 90 ngày (03:00 sáng mùng 1 mỗi quý):** Dọn dẹp ảnh chấm công camera và ảnh đổ xăng xe tải cũ hơn 90 ngày.
 - **Kiểm soát dung lượng Google Drive 5GB (04:00 sáng Chủ nhật hàng tuần):** Quét dung lượng Drive qua `rclone about`. Khi dung lượng $\ge 80\%$ (hoặc trống $< 1$ GB), tự động dọn dẹp các bản sao lưu cũ nhất theo FIFO và gửi email cảnh báo cho Admin.
+
+#### BE-FR-10: Phân Hệ Giao Ngoài Cho Shipper (`/api/v1/internal/external-deliveries` - Plan 71)
+- **Mục tiêu:** Đáp ứng các chuyến giao nhận đồ vải tại các điểm đối tác không cố định (Haidilao Landmark, Cầu Gỗ, KTX...).
+- **Cơ chế ghi nhận:** Thu thập thông tin tinh gọn: `deliveryDate` (ngày giao), `spotName` (tên điểm giao), `photoUrl` (bắt buộc ảnh chụp bàn giao tải lên Cloudinary), `note` (ghi chú bổ sung).
+- **Phân quyền truy vấn:** Shipper chỉ xem các chuyến của chính mình trong ngày; Quản lý/Kế toán/Admin xem toàn bộ chuyến hoặc lọc theo tài xế.
+
+#### BE-FR-11: Quản Lý Lịch Làm Việc & Nghỉ Phép Thợ Xưởng (`/api/v1/internal/worker-schedules` - Plan 71)
+- **Đăng ký lịch tuần:** Mỗi tuần thợ xưởng đăng ký trước 20:00 tối Chủ Nhật. Khung 7 ngày (Thứ 2 đến CN), 3 ca chuẩn (Sáng 07:00-11:30, Chiều 13:00-17:30, Tối 18:00-22:30) kèm khung giờ bắt đầu/kết thúc tùy chỉnh.
+- **Ràng buộc đổi lịch làm bù:** Khi thợ đổi một ca sang nghỉ (`offDate`, `offShiftType`), hệ thống bắt buộc thợ phải đăng ký một ca làm bù (`makeupDate`, `makeupShiftType`, `makeupStartTime`, `makeupEndTime`) trong cùng tuần đó, không được trùng với ca đã có lịch làm.
+- **Đơn xin nghỉ đột xuất:** Thợ xưởng nộp đơn kèm bắt buộc ảnh chứng từ / giấy khám bệnh / đơn viết tay (`photoUrl`). Quản lý xưởng (`MANAGER`, `ADMIN`) xét duyệt qua `PATCH /leaves/:id/review` (`APPROVED` / `REJECTED`).
+- **Thông báo nhắc nhở tự động:** Cron Job chạy lúc 20:00 tối Chủ Nhật hàng tuần (`0 20 * * 0`) tự động phát in-app notification nhắc toàn thể thợ xưởng đăng ký lịch tuần mới.
 
 ---
 

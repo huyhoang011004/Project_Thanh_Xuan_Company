@@ -2,7 +2,186 @@
 
 Tài liệu ghi nhận toàn bộ lịch sử tiến hóa, các giai đoạn nâng cấp, bugfix và triển khai tính năng của Hệ sinh thái Công ty Thanh Xuân qua từng Plan.
 
-## 2026-11-01
+## 2026-11-27
+
+### UI Tweaks: Tinh Chỉnh Ô Ghi Chú Đếm Đồ Nhà Hàng & Responsive Mobile Modal Nhập Món Ngoài (fe-react-thanhxuan-internal)
+
+- **Thay đổi đã thực hiện:**
+  - `PartnerCountItemsViewComponent.tsx`: Xóa placeholder `"VD: ..."` ở các ô nhập ghi chú từng món đồ bẩn (Card view & Table view) để ô trống gọn gàng.
+  - `CustomHandoverItemModal.tsx`: Đổi layout `grid-cols-1 sm:grid-cols-2` cho phần Đơn vị tính & Số lượng, thêm `min-w-0 w-full` cho input và `w-11 h-11 shrink-0` cho nút `-` / `+` để hiển thị đầy đủ trên màn hình mobile.
+
+## 2026-11-24
+
+### Quick Edit: Triển Khai PWA Install Banner Chuẩn Báo Mới & Cơ Chế 4 Lớp Chống Thông Báo Lặp (fe-react-thanhxuan-internal & fe-react-thanhxuan-admin)
+
+- **Bối cảnh & Vấn đề giải quyết:**
+  - Cổng Quản Trị Admin (`fe-react-thanhxuan-admin`) chưa có cơ chế nhắc cài đặt ứng dụng PWA và thiếu bộ icon chuẩn PNG 192/512.
+  - Cổng Vận Hành Nội Bộ (`fe-react-thanhxuan-internal`) sử dụng popup thẻ to màu trắng ở góc dưới chiếm diện tích, đồng thời có lỗi người dùng đã cài đặt App lên điện thoại nhưng khi mở tab Google Chrome vẫn bị hiện lại popup cài đặt do có lệnh hẹn giờ ép buộc (`setTimeout 2.5s`).
+- **Giải pháp kỹ thuật đã triển khai:**
+  1. **Tái thiết kế UI Top Floating Banner:**
+     - Thiết kế thanh thông báo mép trên màn hình di động nền tối (`bg-slate-900/95` bo tròn `rounded-2xl`, viền mờ `border-slate-800`, `backdrop-blur-md`) với bố cục: Nút đóng `X` $\rightarrow$ Logo bo góc $\rightarrow$ Tiêu đề app + Domain name $\rightarrow$ Nút hành động "Cài đặt" (hoặc "Hướng dẫn" trên iOS).
+  2. **Cơ chế 4 lớp nhận diện app đã cài đặt (Anti-Redundant Prompting):**
+     - *Lớp 1 (localStorage)*: Lưu cờ vĩnh viễn `*_pwa_installed = 'true'` khi cài đặt thành công, lần sau vào web sẽ bỏ qua ngay.
+     - *Lớp 2 (Display Mode / Standalone)*: Kiểm tra `(display-mode: standalone)`, `fullscreen`, `minimal-ui`, iOS `navigator.standalone`, Android TWA.
+     - *Lớp 3 (getInstalledRelatedApps API)*: Bổ sung `related_applications` vào Manifest (`vite.config.ts`) và gọi API kiểm tra trực tiếp với hệ điều hành Android.
+     - *Lớp 4 (beforeinstallprompt & appinstalled)*: Bỏ hoàn toàn hẹn giờ cưỡng bức trên Android; chỉ hiển thị khi trình duyệt phát sự kiện `beforeinstallprompt` (tự động triệt tiêu khi máy đã cài app).
+  3. **Đồng bộ tài nguyên & cấu hình:**
+     - Bổ sung bộ icon PNG 192x192, 512x512, maskable icon và meta tag PWA cho Cổng Admin.
+     - Tích hợp `PwaInstallPromptComponent` vào `RootLayout.tsx` của cả 2 ứng dụng.
+- **Kết quả kiểm chứng:**
+  - TypeScript typecheck (`tsc --noEmit`) và Vite production build pass 100% trên cả 2 app `fe-react-thanhxuan-internal` và `fe-react-thanhxuan-admin`.
+
+### Quick Edit: Tối Ưu UI/UX Mobile Cổng Nội Bộ & Sửa Lỗi Popup Thông Báo (fe-react-thanhxuan-internal)
+
+- **Bối cảnh & Vấn đề giải quyết:**
+  - Trên giao diện di động của Cổng Vận Hành Nội Bộ (`fe-react-thanhxuan-internal`), thanh tab chuyển phân hệ tại trang Cổng Đối tác (`PartnerHandoverPage`) bị lặp lại với thanh điều hướng đáy (Mobile Bottom Bar), chiếm dụng không gian hiển thị.
+  - Header mobile tồn tại nút Menu hamburger ở góc trên bên trái trong khi thanh đáy đã có sẵn nút "Thêm" mở danh mục quản lý.
+  - Modal "Tự Nhập Món Đồ Ngoài Setting" mang tông màu cam/amber lệch khỏi phong cách thiết kế xanh dương nhạt (Sky Blue) của toàn hệ sinh thái.
+  - Popup chuông thông báo (`NotificationBell`) trên thiết bị di động bị tràn mép trái màn hình, che mất chữ "Thông Báo".
+- **Giải pháp kỹ thuật đã triển khai:**
+  1. `PartnerHandoverPage.tsx` & `PageActionBar.tsx`: Thêm prop `leftClassName="hidden lg:flex"` để ẩn cụm tab trùng lặp trên màn hình di động, giữ lại nút "Xuất Bảng Kê Nhận Khăn" hiển thị gọn gàng.
+  2. `AppHeader.tsx`: Bỏ nút Hamburger trên mobile để giảm tải thị giác và loại bỏ trùng lặp với nút "Thêm" tại Bottom Bar.
+  3. `CustomHandoverItemModal.tsx`: Chuyển đổi toàn bộ tông màu cam/amber sang màu xanh dương nhạt (`sky-600`, `sky-100`, `sky-50`), tối ưu kích thước nút bấm số lượng và form responsive cho mobile (`w-[92vw] sm:w-full`).
+  4. `NotificationBell.tsx`: Căn chỉnh popup thông báo trên mobile bằng `fixed left-3 right-3 top-14 max-w-sm mx-auto` cùng lớp nền mờ nhẹ để chạm ra ngoài tự đóng, ngăn ngừa tràn viền và che khuất nội dung.
+- **Kết quả kiểm chứng:**
+  - TypeScript strict check và Vite production build pass 100%.
+
+## 2026-11-19
+
+### Plan 71: Xây Dựng Phân Hệ Giao Ngoài Cho Shipper & Quản Lý Lịch Làm Việc / Nghỉ Phép Thợ Xưởng (fe-react-thanhxuan-internal & be-nestjs-thanhxuan)
+
+- **Bối cảnh & Vấn đề giải quyết:**
+  - Nhằm hoàn thiện toàn diện giai đoạn 3 của yêu cầu vận hành xưởng và logistics thực tế:
+    1. *(Yêu cầu 5b)*: Các chuyến giao nhận đồ vải tại các điểm ngoài đối tác cố định (Haidilao Landmark, Cầu Gỗ Restaurant, KTX sinh viên/công nhân...) phát sinh đều đặn hàng ngày, đội ngũ tài xế xe tải cần một quy trình ghi nhận siêu tinh gọn: chỉ cần chọn ngày, tên điểm giao và chụp ảnh giao nhận hoàn tất để lưu trữ đối soát.
+    2. *(Yêu cầu 6)*: Quản lý lịch làm việc thợ xưởng: Cần có phân hệ đăng ký lịch làm việc hàng tuần vào 20:00 tối Chủ Nhật hàng tuần (có thông báo đẩy tự động nhảy); mỗi ngày chọn ca (Sáng, Chiều, Tối) và khung giờ làm việc linh hoạt; ràng buộc nguyên tắc kỷ luật: hôm nào xin nghỉ đổi lịch phải đăng ký làm bù một ca khác trong cùng tuần; nộp đơn xin nghỉ đột xuất: số ngày, lý do và bắt buộc ảnh chứng từ / giấy khám bệnh để Quản lý xưởng xét duyệt.
+- **Các giải pháp kỹ thuật đã triển khai:**
+  1. **Backend NestJS (`be-nestjs-thanhxuan`):**
+     - Module `external-deliveries`: Schema `ExternalDelivery` (collection `external_deliveries`), Repository, Service và Controller (`POST /external-deliveries`, `GET /external-deliveries`). Phân quyền tài xế chỉ xem chuyến của mình, Quản lý/Admin xem toàn bộ.
+     - Module `worker-schedules`: Schema `WorkerWeeklySchedule` (collection `worker_weekly_schedules`), Schema `WorkerLeaveRequest` (collection `worker_leave_requests`), Repositories, Service và Controller. Ràng buộc logic chặt chẽ: ca làm bù phải nằm trong tuần đăng ký và không trùng với ca đã có lịch; đơn xin nghỉ đột xuất bắt buộc phải có `photoUrl` ảnh chứng từ mới cho phép lưu.
+     - Cron Job Thông Báo 20h Chủ Nhật: Cài đặt `@Cron('0 20 * * 0')` trong `schedule-task.service.ts` quét các tài khoản thợ xưởng (`WORKER`) đang hoạt động và phát in-app notification nhắc đăng ký lịch tuần mới.
+  2. **Frontend React PWA (`fe-react-thanhxuan-internal`):**
+     - Xây dựng client services: `externalDeliveryService.ts` và `workerScheduleService.ts`.
+     - Phân hệ Giao Ngoài Shipper: Modal `ExternalDeliveryModal` (chọn ngày, chọn/nhập điểm giao, nén ảnh bằng `browser-image-compression`, upload Cloudinary), sub-component `ExternalDeliveryListTabComponent`, tích hợp tab "Giao Ngoài" và nút mở modal trong `ShipperHandoverPage`.
+     - Phân hệ Lịch Thợ Xưởng:
+       - `WeeklyScheduleRegisterModal`: Đăng ký lịch 7 ngày (Thứ 2 đến CN), toggle 3 ca (Sáng/Chiều/Tối), tùy chỉnh giờ bắt đầu - kết thúc.
+       - `ScheduleChangeMakeupModal`: Giao diện đổi lịch nghỉ trực quan, bắt buộc chọn ca làm bù trong cùng tuần.
+       - `WorkerEmergencyLeaveModal`: Chọn ngày nghỉ, số ngày công (min 0.5), nhập lý do và khung camera chụp/tải ảnh chứng từ giấy khám bệnh.
+       - `WorkerLeaveReviewModal`: Quản lý xưởng (`MANAGER`, `ADMIN`) xem ảnh chứng từ gốc và xét duyệt (`APPROVED`) hoặc từ chối (`REJECTED`) đơn.
+       - `WorkerScheduleGridComponent` & `WorkerLeaveListTabComponent`: Hiển thị lưới lịch 7 ngày và danh sách đơn nghỉ kèm badge trạng thái.
+       - Hook `useWorkerSchedule.ts` & Trang `WorkerSchedulePage.tsx`: Màn hình điều hành tập trung cho thợ xưởng và quản lý.
+     - Đăng ký route `operations/worker/schedule` trong `router.tsx` và menu "Lịch Làm & Nghỉ Phép" trong `nav-config.ts`.
+- **Kết quả kiểm chứng:**
+  - Backend Unit Tests: 3/3 tests `external-deliveries.service.spec.ts` pass, 6/6 tests `worker-schedules.service.spec.ts` pass 100%.
+  - Backend Typecheck `tsc --noEmit` & Build `nest build` pass 100% (0 errors).
+  - Frontend Typecheck `tsc -b` & Build `vite build` pass 100% (0 errors, 40.20s).
+
+### Plan 70: Xuất Báo Cáo Bảng Kê Nhận Khăn Ma Trận Ngày (Chu Kỳ 26 Đến 25) Chuẩn Google Sheet (fe-react-thanhxuan-internal & be-nestjs-thanhxuan)
+
+- **Bối cảnh & Vấn đề giải quyết:**
+  - Khách hàng chuỗi nhà hàng (như Pizza 4P's, Haidilao...) yêu cầu báo cáo nhận khăn hàng tháng phải tuân theo form biểu mẫu Excel ma trận ngày cố định (theo mẫu Google Sheet `GID: 1192612866`), chu kỳ tính cước chốt từ ngày 26 tháng trước đến ngày 25 tháng này.
+  - Bảng báo cáo cần hiển thị:
+    1. Bảng chính bên trái gồm 9 danh mục khăn chuẩn cố định mỗi ngày (Khăn ăn xám, Khăn trắng lau ly, Khăn trắng bếp, Khăn lau bát/navi/nâu/hồng, Khăn che xe/phủ xe, Tạp dề, Chăn bay, Rèm, Bọc giỏ), cột số lượng cái, và cột ghi chú phân loại chi tiết (ví dụ: tạp dề kid/nhân viên). Cột Ngày merge 9 dòng/ngày.
+    2. Bảng phụ bên phải `HẠNG MỤC BỔ SUNG`: tự động nhận diện và bóc tách các món đồ phát sinh ngoài 9 danh mục cố định, hiển thị số lượng, đơn giá hợp đồng và thành tiền.
+    3. Dòng tổng cộng cuối kỳ tính tự động bằng công thức Excel (`=SUM(...)`).
+    4. Cho phép đại diện nhà hàng tự xuất trực tiếp từ Cổng Đối Tác (`PartnerHandoverPage`) và Kế toán / Quản lý xuất từ Trung Tâm Báo Cáo (`ReportsPage` / `PartnerReconciliationViewComponent`).
+- **Các giải pháp kỹ thuật đã triển khai:**
+  1. **Helper & Thuật Toán Phân Loại Danh Mục (Backend):**
+     - Xây dựng `daily-towel-matrix.helper.ts` với dictionary regex thông minh phân loại chính xác các biến thể tên và mã đồ vào 9 danh mục chuẩn, các món khác tự động chuyển sang hạng mục bổ sung.
+     - Hàm `resolveDefaultTowelBillingCycle` tự động xác định chu kỳ 26 - 25 theo ngày hiện tại của múi giờ Việt Nam (`Asia/Ho_Chi_Minh`).
+     - Hàm `renderDailyTowelMatrixToWorksheet` định dạng layout Excel chuyên nghiệp bằng `exceljs`: merge cell, border thin, fill màu header, font Arial, định dạng số `#,#00`, công thức `=SUM(...)`.
+  2. **Aggregation Service & Endpoint (Backend):**
+     - Xây dựng `PartnerReportService.getDailyTowelMatrixData(partnerId, from, to)`: truy vấn handovers, ưu tiên số lượng xưởng kiểm đếm thực tế (`actualQuantityReceived`), fallback sang số shipper/quán đếm (`quantityReceived`), gộp subnotes từ ghi chú từng món.
+     - Mở rộng `ExcelExportService`, `ReportExportService` (hàng đợi concurrency = 1, ghi Audit Log) và `ReportsService`.
+     - Thêm endpoint `GET /reports/partner/:partnerId/towel-matrix-export` trong `ReportsController`: phân quyền bảo mật chặt chẽ (đại diện đối tác chỉ được xuất chi nhánh của mình, nhân sự nội bộ xem được toàn bộ).
+  3. **Tích Hợp Giao Diện Xuất File (Frontend PWA):**
+     - Thêm hàm `downloadTowelMatrixReport` và `exportTowelMatrixFile` trong `reports.service.ts`.
+     - Thêm nút "Xuất Bảng Kê Nhận Khăn" trên thanh `PageActionBar` của `PartnerHandoverPage` (hiển thị trên cả mobile và desktop).
+     - Thêm nút xuất nhanh Excel ma trận khăn cho từng đối tác trên bảng tổng hợp và nút xuất lớn ở CardHeader chi tiết đối tác trong `PartnerReconciliationViewComponent`.
+- **Kết quả kiểm chứng:**
+  - Backend Typecheck `tsc --noEmit` pass 100% (0 errors).
+  - Backend Unit Tests: `daily-towel-matrix.spec.ts` 7/7 passed, toàn bộ reports module 33/33 passed.
+  - Backend Build `nest build` pass 100%.
+  - Frontend Typecheck `tsc -b` pass 100% (0 errors).
+  - Frontend Build `vite build` pass 100% (39.44s).
+
+### Plan 69: Nâng Cấp Nghiệp Vụ Giao Nhận Khăn, Kiểm Nhận Đồ Sạch & Đối Soát Vận Hành (fe-react-thanhxuan-internal & be-nestjs-thanhxuan)
+
+- **Bối cảnh & Vấn đề giải quyết:**
+  - Theo phản hồi từ thực tế vận hành giữa xưởng và các chuỗi nhà hàng (Pizza 4P's, Haidilao...):
+    1. Khi nhân viên xưởng kiểm đếm lại khăn tại trạm rạch bao và phát hiện chênh lệch với số nhà hàng đếm đêm hôm trước, việc âm thầm sửa số liệu khiến nhà hàng không nắm được thông tin, dẫn tới tranh cãi khi đối soát cuối tháng.
+    2. Nhân viên nhà hàng khi đếm đồ bẩn cần ghi chú các đặc điểm riêng biệt của từng loại đồ (như tạp dề trẻ em vs nhân viên, rèm cửa màu gì, bọc xe lớn hay nhỏ...).
+    3. Khi đối tác kiểm nhận đồ sạch giao đến, họ cần một ô ghi nhận số lượng thiếu/dư thực tế hôm nay so với số nhân viên xưởng ghi sổ xuất xưởng (`deliveryQuantity`), khác biệt hoàn toàn với số lượng khăn chưa giao trả từ hôm trước.
+    4. Tài xế Shipper cần có nút "Đếm lại" màu sắc nổi bật khi phát hiện số khăn gom tại quán có sự chênh lệch so với số quán đã ghi sổ.
+    5. Tại khâu soạn đồ sạch, thủ kho cần lưu lại ghi chú về hàng tồn kho nội bộ xưởng mà không được phép in/vẽ lên phiếu gửi khách hàng.
+- **Các giải pháp kỹ thuật đã triển khai:**
+  1. **Cơ Sở Dữ Liệu & Schema (Backend):**
+     - Bổ sung `actualReceivedQuantity?: number` và `varianceQuantity?: number` vào `CleanItemLine` schema.
+     - Bổ sung trường `note?: string` vào `DirtyItemLine` schema để lưu ghi chú đặc tính món đồ bẩn.
+     - Bổ sung trường `internalInventoryNote?: string` vào `HandoverRecord` schema.
+  2. **API & Logic Bàn Giao - Đối Soát:**
+     - Nâng cấp endpoint nguyên tử `PATCH /handover/:id/dirty-item-onblur` nhận trường `note`, cập nhật trực tiếp vào cả `items` và `partnerCount.items`.
+     - Cập nhật hàm `receiptCheck` trong `handover-flow.service.ts` tính toán và lưu `actualReceivedQuantity` và `varianceQuantity` (`expected - actualReceived`). Cung cấp alias `@Post([':id/receipt', ':id/confirm-receipt'])` tương thích ngược hoàn hảo.
+     - Bổ sung `internalInventoryNote` trong DTO `PrepOrderDto` và `HandoverCleanPrepHelper` để lưu trữ ghi chú hàng tồn mà không ảnh hưởng đến hình ảnh phiếu Canvas.
+  3. **Hệ Thống Thông Báo Thời Gian Thực Cho Nhà Hàng:**
+     - Nâng cấp `NotificationsService` hỗ trợ định tuyến thông báo theo kênh `partner_${partnerId}`.
+     - Tích hợp phát thông báo tự động `HANDOVER_RECOUNT_UPDATED` tại `completeRecount` (`handover-recount.service.ts`) và `updateRecountActual` (`handover-dirty-signature.service.ts`), gửi tới toàn bộ nhân sự nhà hàng khi xưởng điều chỉnh số liệu khăn nhận.
+  4. **Giao Diện Đếm Đồ Bẩn & Kiểm Nhận Đồ Sạch (Frontend PWA):**
+     - Mở rộng `usePartnerCountTab.ts` và `PartnerCountItemsViewComponent.tsx`: Thêm ô nhập ghi chú từng dòng cho cả Card view và Table view, kích hoạt cơ chế auto-save onblur.
+     - Tái cấu trúc bảng kiểm nhận đồ sạch `PartnerReceiptItemsTableComponent.tsx` và `usePartnerReceiptFlow.ts`: Cho phép nhập số lượng thực nhận trực tiếp hoặc điều chỉnh bằng `+/-`, tự động tính toán thiếu/dư so với số ghi sổ của phiếu hôm nay, kèm banner chỉ dẫn nghiệp vụ rõ ràng.
+     - Bổ sung nút "Đếm lại" màu đỏ rose (icon `RefreshCw`) trong `ShipperHandoverSlipPreviewComponent.tsx` khi nhà hàng đã có số liệu đếm; giữ nút "Đếm thay" khi chưa có số liệu.
+     - Bổ sung ô nhập "Ghi chú hàng tồn nội bộ xưởng" trong `PrepOrderModal.tsx`, quản lý qua `usePrepOrderForm.ts` và `prepOrderSlipHelper.ts`.
+- **Kết quả kiểm chứng:**
+  - Backend Typecheck `tsc --noEmit` pass 100% (0 errors).
+  - Backend Jest Unit Tests `pnpm test -- src/modules/internal/handovers`: 4/4 test suites passed, 49/49 tests passed.
+  - Backend Build `nest build` pass 100%.
+  - Frontend Typecheck `tsc -b` pass 100% (0 errors).
+  - Frontend Build `vite build` pass 100% (41.33s).
+
+### Plan 68: Triển Khai Hệ Thống Cinematic Living Motion Đa Phân Hệ & Chuẩn Hóa Mobile Header (fe-nextjs-thanhxuan-laundry)
+
+- **Bối cảnh & Vấn đề giải quyết:**
+  - **Lỗi Header trên Mobile:** `PublicMainNavBarComponent` dùng `flex-wrap` kèm ô input tìm kiếm cố định `w-full min-w-[200px]` khiến trên màn hình di động, khối tìm kiếm bị rớt xuống hàng thứ hai, Logo trơ trọi một mình, cộng thêm thanh TopBar đen khuyết marquee dính sát đỉnh màn hình. Header cao hơn 140px làm ngợp và che mất 1/4 diện tích màn hình điện thoại.
+  - **Trang web dạng ảnh tĩnh thiếu sức sống:** Khách hàng phản ánh các hiệu ứng xuất hiện quá nhanh (0.4s-0.6s) rồi biến mất, tải lại trang không thấy lại, toàn bộ giao diện đứng im như brochure in giấy, không truyền tải được quy mô và nhịp đập 24/7 của xưởng giặt là công nghiệp 5+ tấn/ngày.
+- **Các giải pháp kỹ thuật đã triển khai:**
+  1. **Chuẩn Hóa Mobile Single-Row Header (54px):**
+     - Ẩn dải TopBar đen khuyết marquee trên mobile (`hidden md:flex`), tiết kiệm 35px diện tích.
+     - Tái cấu trúc Header di động thành 1 hàng cố định: Logo bên trái, cụm 3 nút Quick-Action bên phải gồm Gọi Hotline nhanh 1-chạm (📞), Bật/tắt thanh tìm kiếm trượt xuống linh hoạt (🔍), và Nút ThemeToggle (☀️/🌙).
+  2. **Cinematic Ambient Motion (Ken Burns Slow-Motion & Vi Hạt Bọt Khí Nano):**
+     - Bổ sung `@keyframes kenBurnsSlow` (chuyển động Pan & Zoom 25s loop mượt mà, GPU-accelerated) áp dụng cho ảnh nền Hero Banner ở Trang Chủ, Vệ Sinh Công Nghiệp, Dịch Vụ.
+     - Phát triển `FloatingCleanParticlesComponent` hiển thị các hạt bọt khí và hơi nước nano lơ lửng, tạo cảm giác vô trùng, tươi mát.
+  3. **Dải Băng Chuyền Năng Lực Vô Tận 24/7 (`InfiniteProductionMarqueeComponent`):**
+     - Thiết lập dải băng tải trôi ngang vô tận 60 FPS dưới chân Hero: `5+ TẤN / NGÀY ✦ 100% ECOLAB ✦ ĐỘI XE 12 QUẬN ✦ CAM KẾT 100% ✦ ĐÚNG CA 24H ✦ HÓA ĐƠN VAT ✦ 500+ ĐỐI TÁC`.
+  4. **Dây Chuyền Vận Hành Sản Xuất Tự Động Hóa 5 Bước (`AutomatedConveyorWorkflowComponent`):**
+     - Mô hình hóa dây chuyền khép kín 5 trạm: Tiếp nhận & Phân loại $\rightarrow$ Giặt khử khuẩn Ecolab $\rightarrow$ Sấy lồng công nghiệp $\rightarrow$ Là hơi & Gấp tự động $\rightarrow$ Đóng gói niêm phong & Giao trả.
+     - Tích hợp tia sáng laser quang học (`shimmerLaser`) chạy liên tục giữa các trạm máy móc.
+  5. **Bộ Đếm Số Nhảy Tự Động (`AnimatedCounterComponent`) & Video Modal 4K:**
+     - Tích hợp bộ đếm số động sử dụng `requestAnimationFrame` + `IntersectionObserver` tại `IntroSectionComponent` (5+ Tấn/ngày, 500+ Doanh nghiệp, 99.8% Sạch chuẩn, 24/7 Giao nhận), tự kích hoạt lại nhịp nhàng mỗi lần lướt tới.
+     - Nút xem video xưởng thực tế với hiệu ứng sóng âm (Radar Ripple) mở popup video 4K sắc nét (`HeroVideoModalComponent`).
+- **Kết quả kiểm chứng:**
+  - Typecheck `pnpm exec tsc --noEmit` pass 100% (0 errors).
+  - Next.js Turbopack build `pnpm build` pass 100% (18/18 static pages rendered).
+  - Giao diện mobile và desktop đạt chuẩn 60 FPS, không gây giật lag và không tăng thời gian tải trang.
+
+### Bugfix & UI/UX Restore: Phục Hồi Toàn Diện Ngôn Ngữ Thiết Kế & Hiệu Ứng Web Cũ Cho Cổng Quản Trị (fe-react-thanhxuan-admin)
+
+- **Bối cảnh & Vấn đề giải quyết:**
+  - Sau khi chuyển đổi từ Next.js `/admin` sang React SPA độc lập `fe-react-thanhxuan-admin`, giao diện quản trị bị thiếu các lớp nền Canvas & Radial gradient, thiếu nút chuyển Theme Sáng/Tối, và cấu trúc menu sidebar bị lệch so với phiên bản web cũ.
+  - Ngoài ra, Nginx upstream proxy trước đó gửi nguyên `Origin: https://quantri.thanhxuanlaundry.com` vào Backend NestJS gây lỗi CORS policy 500 do biến `CORS_ORIGINS` của container backend cũ chưa nạp tên miền mới.
+
+- **Các thay đổi chi tiết:**
+  1. **Khắc Phục Lỗi CORS Nginx Upstream:**
+     - Bổ sung `proxy_set_header Origin "";` trong cả 2 khối proxy upstream Nginx (`location /api/` và `location /api/v1/`) tại `/etc/nginx/sites-available/quantri.thanhxuanlaundry.com`. NestJS nhận diện cuộc gọi same-origin reverse proxy nội bộ và cho phép đăng nhập thành công 100%.
+  2. **Phục Hồi Lớp Nền & Hiệu Ứng Thẩm Mỹ Chuẩn Web Cũ:**
+     - Khôi phục ảnh nền Canvas `bg-5.png` (chế độ Sáng) và radial gradient sâu (chế độ Tối) tại `LoginPage.tsx` và `AdminShellComponent.tsx`.
+     - Bổ sung component `ThemeToggle.tsx` chuyển đổi Dark / Light mode linh hoạt với icon Mặt trời / Mặt trăng và lưu trạng thái vào `localStorage`.
+  3. **Đồng Bộ Hoá 100% Cấu Trúc Menu & Drawer Mobile:**
+     - Thiết kế lại `Sidebar.tsx` chuẩn theo giao diện gốc: Logo TX gradient phát sáng, các mục menu Dashboard, Đơn hàng, Khách hàng (CRM), Zalo Marketing, Email Marketing, Danh mục, Bài viết, Liên hệ, Tài khoản, và Cấu hình có accordion mở rộng (Header, Footer, Trang chủ, Trang vệ sinh, Trang dịch vụ, Trang giới thiệu, Trang liên hệ, Tích hợp Zalo OA).
+     - Bổ sung các trang chuyên môn `ZaloMarketingPage.tsx`, `EmailMarketingPage.tsx` và liên kết query param `?tab=...` trong `GeneralSettingsPage.tsx`.
+     - Phục hồi nút Đăng xuất đỏ nhạt bo cong góc dưới cùng.
+  4. **Kiểm Chứng & Xuất Bản Thực Tế:**
+     - Typecheck `tsc --noEmit` pass 100% (0 errors).
+     - Build gói tĩnh `pnpm build` pass 100% (12.05s).
+     - Deploy trực tiếp vào `/var/www/quantri/dist` và tải lại Nginx, vận hành trơn tru trên `https://quantri.thanhxuanlaundry.com`.
 
 ### Plan 67: Tối Ưu Hóa Hiệu Năng Core Web Vitals (95-100), Đột Phá SEO Google & Chuyển Đổi B2B Cho Web Khách Hàng (fe-nextjs-thanhxuan-laundry)
 

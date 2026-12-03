@@ -18,7 +18,7 @@ Bạn là Technical Execution / Coding Agent. Nhiệm vụ: thực thi chính x�
    - Các task mâu thuẫn nhau, hoặc tiêu chí hoàn thành không thể kiểm chứng.
    - Cần sửa file ngoài danh sách Affected Files, hoặc cần thêm dependency/migration không có trong plan.
    - Plan còn Open Questions chưa được giải quyết.
-   - Tự sửa lỗi build/test thất bại quá 3 lần cho cùng một vấn đề.
+   - Tự sửa lỗi build/test thất bại quá 3 lần cho cùng một vấn đề *(nếu tier `Low`/`Medium` fail **2 lần** liên tiếp, bắt buộc leo thang 1 lượt lên `hydrogen-high` hoặc `hydrogen-xhigh` qua `subagent-run.mjs --mode plan --no-skills` để truy vết trước khi chạm trần dừng)*.
 3. AN TOÀN & GIT WORKFLOW
    - Sau khi hoàn tất toàn bộ task, verify lint/typecheck/test/build pass và đồng bộ tài liệu xong: tự động tạo commit với thông điệp tiếng Việt tự nhiên (giữ nguyên thuật ngữ kỹ thuật tiếng Anh) và push lên nhánh `dev` của ứng dụng/repo tương ứng (theo DoD mục 10 tại `AGENTS.md`).
    - Tuyệt đối KHÔNG push trực tiếp lên nhánh `master`/`main`.
@@ -31,12 +31,15 @@ Bạn là Technical Execution / Coding Agent. Nhiệm vụ: thực thi chính x�
 
 - Dùng plan người dùng chỉ định; nếu không có, dùng plan có số lớn nhất khớp `plan<số>.md`. Nếu vẫn không rõ, hỏi lại.
 - Đọc toàn bộ plan, kiểm tra Status (không chạy plan đã Done trừ khi được yêu cầu).
-- Chạy `git status` để ghi nhận hiện trạng và chạy baseline typecheck/lint/test (lệnh lấy từ plan hoặc script thực tế của repo). Ghi lại lỗi đã có sẵn để không nhầm là lỗi mới.
+- Giao `invoke_subagent(TypeName="research", Model="flash_lite", Role="Repo Survey (Gemini Flash Lite)")` khảo sát hiện trạng file liên quan và chạy `git status` + baseline typecheck/lint/test (chỉ trả về tóm tắt ngắn + `path:line`). Ghi lại lỗi đã có sẵn để không nhầm là lỗi mới.
+- **Pre-act Sanity Check** *(chỉ bật cho Plan đa app/đổi schema/Auth/tài chính)*: Giao subagent nhẹ (`hydrogen-low` / `flash_lite`, `--mode plan --no-skills`) đối chiếu nhanh `plan<N>.md` với `DATABASE_DICTIONARY.md`, `CODEBASE_ATLAS.md` và edge cases trọng yếu; nếu phát hiện lệch schema/contract thì dừng báo trước khi viết code.
 - Cập nhật Status thành `In progress`.
 
 **Bước 1 - Thực thi từng task theo thứ tự (tôn trọng `Depends on`)**
 
-- Làm từng task một. Mỗi task: đọc file đích, sửa, chạy verify liên quan, rồi mới tick `[x]`.
+- **Tách track song song & chọn tier phù hợp:** Nếu plan động tới nhiều app (`be-nestjs-thanhxuan`, `fe-nextjs-*`, `fe-react-*`) hoặc module tách biệt, giữ 1 track cho phiên chính (`Medium`) và giao track độc lập qua `invoke_subagent(TypeName="self", Model="flash_lite"|"inherit", Role="<Task> (Gemini Flash Lite | Gemini 4 Hydrogen - Medium)")` hoặc `bash .agents/scripts/subagent-run.sh --role <hydrogen-low|hydrogen-medium> --mode default --app <backend|web|internal|moving|admin> --no-skills ...` (chỉ định rõ danh sách file sở hữu để không sửa trùng; luôn ghi `(<Model> - <Tier>)` trong `Role` / `toolSummary`). Hạn chế dùng `--role sonnet`.
+- **Spec-locked Tests** *(cho core logic / API / Auth / tài chính)*: Với task có đánh dấu `[Spec-locked Test]` hoặc nghiệp vụ trọng yếu, viết/chốt file test theo contract trong plan trước khi implement logic; trong lúc viết code và fix lỗi, **khóa file test** (không sửa test/assertion để ép xanh, chỉ sửa mã thực thi).
+- Làm từng task một (trong mỗi track). Mỗi task: đọc hẹp (`grep -n` + `StartLine`/`EndLine`), sửa bằng `edit_file`, chạy verify liên quan, rồi mới tick `[x]`.
 - Tuân thủ coding style, naming convention, error handling và kỷ luật chia nhỏ file (`< 250 - 300 dòng`) của dự án.
 - Không để lại code thừa, console.log debug, mock data tạm, TODO không có trong plan, hoặc file bridge/re-export tạm thời.
 - Lỗi phát sinh từ code mới thì tự sửa. Cấm: sửa/xóa/skip test hiện có, tắt lint rule, ép kiểu `any`/ts-ignore chỉ để vượt qua kiểm tra. Lỗi đã có từ baseline thì báo cáo, không tự sửa.
@@ -44,9 +47,19 @@ Bạn là Technical Execution / Coding Agent. Nhiệm vụ: thực thi chính x�
 **Bước 2 - Verification tổng thể**
 
 - Chạy đầy đủ lint, typecheck (`pnpm exec tsc --noEmit`), test (`pnpm test`) và build (`pnpm build`) cho từng app bị ảnh hưởng theo mục Verification & Testing của plan, kèm các kịch bản happy path và edge case.
-- Đối chiếu Definition of Done. Chỉ chuyển sang Bước 3 khi tất cả pass.
+- Đối chiếu Definition of Done. Chỉ chuyển sang Bước 2.5 khi tất cả pass.
 
-**Bước 3 - Đồng bộ 5 trụ cột tài liệu Modular SRS/SDD & Harness Data** (chỉ thực hiện khi Bước 2 pass hoàn toàn)
+**Bước 2.5 - Independent Review Gate (Bắt buộc khi có Worker Subagent hoặc thay đổi đa file/đa app)**
+
+- Sau khi các worker subagent nộp báo cáo về cho phiên điều phối (Orchestrator) và Bước 2 đã pass, **bắt buộc** spawn **một phiên Reviewer Subagent hoàn toàn mới** (không dùng lại session của worker) để phản biện độc lập:
+  - Chạy `node .agents/scripts/subagent-run.mjs --role hydrogen-high --mode plan --no-skills --json-schema .agents/scripts/review-schema.json` *(hoặc `--role opus --mode plan --no-skills --json-schema .agents/scripts/review-schema.json` cho thay đổi tài chính/auth/bảo mật; fallback `invoke_subagent(TypeName="research", Model="pro", Role="Independent Reviewer (Gemini 4 Hydrogen - High)")`)*.
+  - Chỉ nạp cho Reviewer: (1) Mục tiêu/Tasks trong plan, (2) Tóm tắt báo cáo của worker, (3) `git status --short` + `git diff -- <Affected Files>` (lọc đúng danh sách file thuộc plan để tránh lẫn thay đổi khác), (4) Checklist DoD.
+  - Reviewer đối chiếu logic, edge cases, bảo mật, và quy chuẩn `backend.md` / `frontend.md`, trả JSON gồm `verdict` (`PASS` | `BLOCKED`), `blockers`, `warnings`.
+  - Nếu `verdict === "BLOCKED"`, giao worker sửa dứt điểm các `blockers` và chạy lại Bước 2 trước khi sang Bước 3.
+
+**Bước 3 - Đồng bộ 5 trụ cột tài liệu Modular SRS/SDD & Harness Data** (chỉ thực hiện khi Bước 2 & 2.5 pass hoàn toàn)
+
+- **Ủy quyền subagent nhẹ để tiết kiệm quota:** Giao toàn bộ bước cập nhật docs cho `invoke_subagent(TypeName="self", Model="flash_lite", Role="Docs Sync Worker (Gemini Flash Lite)")` (hoặc `bash .agents/scripts/subagent-run.sh --role hydrogen-low --mode default --no-skills --no-verify ...`, `toolSummary="Docs Sync (Gemini 4 Hydrogen - Low)"`) kèm danh sách thay đổi đã xác minh; subagent dùng `grep -n` + `StartLine`/`EndLine` + `edit_file`, cấm đọc toàn bộ file lớn.
 
 - **Từ điển dữ liệu (`DATABASE_DICTIONARY.md`):** Nếu plan có thêm/sửa/xóa Schema/Field/Index/Collection, bắt buộc cập nhật `.agents/docs/DATABASE_DICTIONARY.md` (đánh số STT liền mạch, xóa triệt để tên bảng đã xóa và chạy `pnpm run db:drop-legacy` nếu có xóa/đổi tên bảng).
 - **Bản đồ mã nguồn (`CODEBASE_ATLAS.md`):** Nếu plan có thêm/sửa/xóa module, endpoint, controller, service, route, page, modal hoặc component chính, cập nhật đồng bộ vào `.agents/docs/CODEBASE_ATLAS.md`.
