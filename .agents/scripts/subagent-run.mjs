@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Cross-platform subagent runner qua Antigravity CLI (`agy`) cho Windows & Linux/VPS.
-// Cho phép chọn model & mức suy luận (hydrogen + --effort low..max, hydrogen-low..xhigh, sonnet, opus) và log chi tiết token usage.
+// Cho phép chọn model & mức suy luận (hydrogen + --effort low..max, hydrogen-low..xhigh, sonnet, opus), scoped context (--app/--no-skills/--no-verify) và structured output (--json-schema).
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-const EFFORT_LEVELS = new Set(["low", "medium", "high", "xhigh", "max"]);
+const EFFORT_LEVELS = new Set(["low", "medium", "high", "xhigh"]);
 
 const ROLE_TO_CONFIG = {
   hydrogen: { model: "gemini-4-hydrogen", effort: "" },
@@ -14,8 +14,6 @@ const ROLE_TO_CONFIG = {
   "hydrogen-medium": { model: "gemini-4-hydrogen", effort: "medium" },
   "hydrogen-high": { model: "gemini-4-hydrogen", effort: "high" },
   "hydrogen-xhigh": { model: "gemini-4-hydrogen", effort: "xhigh" },
-  sonnet: { model: "claude-sonnet-4-6", effort: "" },
-  opus: { model: "claude-opus-4-6-thinking", effort: "" },
 };
 
 const LABELS = {
@@ -24,8 +22,6 @@ const LABELS = {
   "gemini-4-hydrogen-medium": "Gemini 4 Hydrogen - Medium",
   "gemini-4-hydrogen-high": "Gemini 4 Hydrogen - High",
   "gemini-4-hydrogen-xhigh": "Gemini 4 Hydrogen - XHigh",
-  "claude-sonnet-4-6": "Claude Sonnet 4.6",
-  "claude-opus-4-6-thinking": "Claude Opus 4.6",
 };
 
 const EFFORT_LABELS = {
@@ -33,19 +29,44 @@ const EFFORT_LABELS = {
   medium: "Medium",
   high: "High",
   xhigh: "XHigh",
-  max: "Max",
 };
 
-const APP_TO_DIR = {
-  backend: "be-nestjs-thanhxuan",
-  web: "fe-nextjs-thanhxuan-laundry",
-  internal: "fe-react-thanhxuan-internal",
-  moving: "fe-nextjs-chuyennhatietkiem",
-  admin: "fe-react-thanhxuan-admin",
+const loadProjectApps = (repoRoot) => {
+  try {
+    const cfgPath = path.join(repoRoot, ".agents", "project.json");
+    if (!fs.existsSync(cfgPath)) return [];
+    const cfg = JSON.parse(fs.readFileSync(cfgPath, "utf8"));
+    return Array.isArray(cfg?.apps) ? cfg.apps : [];
+  } catch {
+    return [];
+  }
+};
+
+const resolveAppDir = (repoRoot, appQuery) => {
+  const apps = loadProjectApps(repoRoot);
+  const q = appQuery.trim();
+  const qLower = q.toLowerCase();
+
+  const match =
+    apps.find((a) => a?.name === q || path.basename(a?.path || "") === q) ||
+    apps.find(
+      (a) =>
+        (a?.name || "").toLowerCase() === qLower ||
+        path.basename(a?.path || "").toLowerCase() === qLower,
+    );
+
+  if (match && match.path) {
+    return { ok: true, dir: path.resolve(repoRoot, match.path) };
+  }
+
+  const available = apps
+    .map((a) => a?.name || path.basename(a?.path || ""))
+    .filter(Boolean);
+  return { ok: false, available };
 };
 
 const usage = () => {
-  console.log(`Usage: node .agents/scripts/subagent-run.mjs (--role <role> | --model <slug>) [--effort <low|medium|high|xhigh|max>] [--mode <plan|default|accept-edits|auto>] [--app <backend|web|internal|moving|admin>] [--no-skills] [--no-verify] [--json-schema <json|path>] (--prompt "..." | --prompt-file <path>) [--cwd <dir>] [--timeout <sec>] [--raw-json]
+  console.log(`Usage: node .agents/scripts/subagent-run.mjs (--role <role> | --model <slug>) [--effort <low|medium|high|xhigh|max>] [--mode <plan|default|accept-edits|auto>] [--app <name>] [--no-skills] [--no-verify] [--json-schema <json|path>] (--prompt "..." | --prompt-file <path>) [--cwd <dir>] [--timeout <sec>] [--raw-json]
 
 Gemini Roles (chủ lực — Gemini 4 Hydrogen):
   hydrogen        -> gemini-4-hydrogen (+ --effort <level>)
@@ -59,15 +80,15 @@ Claude Roles (hạn mức ít - dùng tiết kiệm):
   opus            -> claude-opus-4-6-thinking          (second-opinion review / kiến trúc trọng yếu)
 
 Modes:
-  plan            -> chỉ-đọc, phân tích / lập kế hoạch / review (mặc định; tự bỏ qua Stop hook typecheck)
+  plan            -> chỉ-đọc, phân tích / lập kế hoạch / review (mặc định; tự bỏ qua Stop hook verify-on-stop)
   default         -> cho phép sửa file & chạy lệnh trong phạm vi prompt
 
 Options:
   --effort <level>      -> chọn mức suy luận: low | medium | high | xhigh | max (áp dụng cho Gemini)
-  --app <name>          -> tự đặt --cwd vào thư mục app (backend|web|internal|moving|admin)
+  --app <name>          -> khóa --cwd vào thư mục app khai báo trong .agents/project.json (apps[])
   --no-skills           -> truyền --disable-slash-commands để tắt mở rộng skill/slash command
   --no-verify           -> bỏ qua Stop hook verify-on-stop (tự động bật khi --mode plan)
-  --json-schema <spec>  -> truyền --json-schema (chuỗi JSON hoặc file) để ép cấu trúc output`);
+  --json-schema <spec>  -> truyền --json-schema (chuỗi JSON hoặc đường dẫn file) ép cấu trúc output`);
 };
 
 const readStdin = () =>
@@ -173,15 +194,26 @@ const main = async () => {
 
   const __dirname = path.dirname(fileURLToPath(import.meta.url));
   const repoRoot = path.resolve(__dirname, "..", "..");
-  if (opts.app && !APP_TO_DIR[opts.app]) {
-    console.error(`Error: invalid --app '${opts.app}'. Valid: ${Object.keys(APP_TO_DIR).join(", ")}`);
+
+  let workdir = repoRoot;
+  if (opts.workdir) {
+    workdir = path.resolve(opts.workdir);
+  } else if (opts.app) {
+    const resolved = resolveAppDir(repoRoot, opts.app);
+    if (!resolved.ok) {
+      const hint = resolved.available.length
+        ? `Available apps in .agents/project.json: ${resolved.available.join(", ")}`
+        : "No apps configured in .agents/project.json (run /init-project or pass --cwd <dir>).";
+      console.error(`Error: unknown --app '${opts.app}'. ${hint}`);
+      process.exit(2);
+    }
+    workdir = resolved.dir;
+  }
+
+  if (!fs.existsSync(workdir)) {
+    console.error(`Error: workdir does not exist: ${workdir}`);
     process.exit(2);
   }
-  const workdir = opts.workdir
-    ? path.resolve(opts.workdir)
-    : opts.app
-      ? path.join(repoRoot, APP_TO_DIR[opts.app])
-      : repoRoot;
 
   const agyArgs = ["--model", model, "--output-format", "json"];
   if (effort && !isClaude) {
