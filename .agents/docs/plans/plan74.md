@@ -171,3 +171,9 @@
 ## Execution Log
 
 - **2026-12-08:** Hoàn tất T1..T10. Đã xử lý toàn bộ 5 blockers & 2 warnings từ Independent Review Gate (đồng bộ `bulk-delete` cho xóa vĩnh viễn/dọn thùng rác, đọc `categoryIds` & `seoMeta` từ Backend, chuẩn hóa role `admin`/`staff` trong `AccountEditorModal.tsx`, map route `/admin/*` trong `middleware.ts`). Build & Typecheck pass 100% trên cả `fe-react-thanhxuan-admin` và `fe-nextjs-thanhxuan-laundry`.
+- **2026-12-08 (Khắc phục Review 74 — R1..R6):**
+  - `R1` (`be-nestjs-thanhxuan`): Cập nhật `AiController` thành `@Controller(['ai', 'api/ai'])` để tương thích cả proxy Nginx (`/api/` -> `/`) lẫn gọi trực tiếp `/api/ai`; bổ sung unit test trong `ai.controller.spec.ts`.
+  - `R2` (`fe-react-thanhxuan-admin`): Cập nhật `api.service.ts` forward `opts` (bỏ `cache`), bỏ query param `apiKey` và truyền `x-ai-api-key` qua header kèm debounce ở `ArticleEditorAiAssistantComponent.tsx` & `useArticleAiAssistant.ts`.
+  - `R4` (`be-nestjs-thanhxuan` & `fe-react-thanhxuan-admin`): Bổ sung `GET /v1/moving/articles/detail/:id` (validate `Types.ObjectId.isValid` + unit test `moving-articles.service.spec.ts`); đồng bộ `articles.service.ts`, `useAdminArticles.ts`, `ArticleEditorPage.tsx`, `ArticleEditorModal.tsx`, `ArticleEditorSettingsComponent.tsx` cho cả tenant `laundry` và `moving`.
+  - `R5`–`R6` (`fe-react-thanhxuan-admin`): Kiểm tra `!formData.content.trim()` trong `handleAutoSave`, dọn 3 file dead code (`ArticlesListPage.tsx`, `useArticles.ts`, `articles.types.ts`), tách `RichTextColorPickers.tsx` & `useArticleAiAssistant.ts` giữ file gọn `< 250–300` dòng, thay inline SVG bằng `Search` ở `AccountManagerPage.tsx`.
+  - `R3` (`.agents/docs/`): Đồng bộ `CODEBASE_ATLAS.md`, `srs_sdd_fe_laundry.md`, `srs_sdd_fe_admin.md`, `CHANGELOG.md`.

@@ -3,7 +3,7 @@
 ## PHÂN HỆ WEB KHÁCH HÀNG & QUẢN TRỊ MARKETING (fe-nextjs-thanhxuan-laundry)
 
 > **Tài liệu tham chiếu cấp cao:** [SRS_SDD.md (Kiến Trúc Tổng Quan)](file:///d:/PROJECT/Website_Thanh_Xuan_Company/.agents/docs/SRS_SDD.md)
-> **Phiên bản:** 2.4 | **Môi trường:** Next.js 14+ (App Router), React 18/19, TailwindCSS, shadcn/ui, Port 3000
+> **Phiên bản:** 2.5 (Plan 74) | **Môi trường:** Next.js 16 (App Router), React 19, TailwindCSS, shadcn/ui, Port 3000
 > **Phạm vi mã nguồn:** `fe-nextjs-thanhxuan-laundry/src/**`
 > **Quy chuẩn kỹ thuật:** Server Components mặc định, Feature-based Colocation, Metadata SEO & JSON-LD, React Hook Form + Zod
 > **Database Backend kết nối:** MongoDB `laundry_express` qua Backend NestJS (Port 5001)
@@ -19,9 +19,9 @@ Phân hệ đảm nhiệm 2 vai trò cốt lõi trong mảng dịch vụ giặt 
 1. **Cổng Thông Tin Tiếp Thị & Dịch Vụ Khách Hàng (Public Facing - `thanhxuanlaundry.com`)**:
    - Đối tượng: Khách hàng doanh nghiệp B2B (Nhà hàng, khách sạn, spa) và khách hàng cá nhân có nhu cầu giặt sấy cao cấp.
    - Mục tiêu: Tiếp thị thương hiệu, tối ưu hóa công cụ tìm kiếm (SEO Top Google), cung cấp thông tin bảng giá minh bạch, thu thập leads liên hệ và yêu cầu báo giá chuyển đổi.
-2. **Hệ Thống Quản Trị Nội Dung & Tiếp Thị (CMS Admin - `/admin`)**:
-   - Đối tượng: Quản trị viên marketing (`ADMIN`, `MARKETER`, `CONTENT_CREATOR`).
-   - Mục tiêu: Quản lý bài viết SEO, biên tập danh mục dịch vụ, theo dõi khách hàng liên hệ (CRM Leads), quản lý đơn đặt lịch giặt và triển khai chiến dịch tiếp thị qua Zalo OA / Email.
+2. **Hệ Thống Quản Trị Nội Dung & Tiếp Thị (CMS Admin — Đã chuyển sang `fe-react-thanhxuan-admin` từ Plan 74):**
+   - Toàn bộ route `/admin`, `/admin/*` và subdomain `quantri.*` tại `fe-nextjs-thanhxuan-laundry` được `src/middleware.ts` tự động redirect (307) về cổng quản trị tập trung `NEXT_PUBLIC_ADMIN_URL` (`https://quantri.thanhxuanlaundry.com`).
+   - Mã nguồn `/admin` cũ được lưu trữ đối chiếu tại `_archive_admin/` (ngoài `src/`, loại trừ khỏi `tsconfig.json` & `eslint.config.mjs`).
 
 ---
 
@@ -44,18 +44,11 @@ Phân hệ đảm nhiệm 2 vai trò cốt lõi trong mảng dịch vụ giặt 
 - **Liên hệ báo giá (`/lien-he`):** Form thu thập thông tin khách hàng (Tên, SĐT, Email, Nhu cầu, Số lượng ước tính, Ghi chú), tích hợp Google Maps vị trí xưởng và thông tin hotline.
 - **Lead Capture & Context Tracking:** Mọi form gửi thông tin liên hệ đều tự động đính kèm ngữ cảnh (`sourceUrl`, `category`, `slug`) để đo lường hiệu quả từng bài viết marketing.
 
-#### FE-LAUNDRY-FR-02: Phân Hệ Quản Trị Nội Dung CMS (`(admin)/admin`)
+#### FE-LAUNDRY-FR-02: Redirect Cổng Quản Trị Tập Trung (`middleware.ts` — Plan 74)
 
-- **Xác thực Quản trị viên (`/admin/login`):** Đăng nhập bảo mật bằng tài khoản Admin Backend, lưu JWT token an toàn trong httpOnly Cookie (`admin_access_token`, `admin_refresh_token`, cờ `secure: true` trên production, `sameSite: 'lax'`) và quản lý phiên tự động qua Next.js Middleware. Route Handler `/api/upload` được bảo vệ nghiêm ngặt bằng cookie xác thực trước khi cho phép tải hoặc xóa file.
-- **Tổng quan Bảng điều khiển (`/admin/dashboard`):** Thống kê số lượng leads mới, đơn hàng chờ xử lý, số bài viết đã xuất bản và biểu đồ tương tác khách hàng.
-- **Quản lý Bài viết & Danh mục (`/admin/articles`, `/admin/categories`):**
-  - Thêm, sửa, xóa, xuất bản bài viết chuẩn SEO.
-  - Soạn thảo rich-text hoặc markdown, cấu hình ảnh đại diện Thumbnail (tải lên Cloudinary).
-  - Tùy biến Meta Title, Meta Description, Open Graph Image và Slug URL thân thiện SEO.
-- **Quản lý Khách hàng & Leads (`/admin/contacts`, `/admin/crm`):** Tiếp nhận danh sách khách hàng gửi yêu cầu tư vấn, cập nhật trạng thái xử lý (Mới, Đang tư vấn, Đã chốt, Không thành công).
-- **Quản lý Đơn hàng Giặt Sấy (`/admin/orders`):** Quản lý các đơn đặt lịch dịch vụ của khách hàng cá nhân và doanh nghiệp.
-- **Chiến dịch Tiếp thị (`/admin/email-marketing`, `/admin/zalo-marketing`):** Soạn thảo kịch bản chăm sóc khách hàng và gửi thông báo qua Zalo OA và Email tự động.
-- **Cấu hình Hệ thống (`/admin/settings`, `/admin/accounts`):** Thông tin công ty, hotline, email liên hệ, banner quảng cáo. Hỗ trợ tùy biến chuyên biệt trang chủ (`/admin/settings/home`) và trang dịch vụ vệ sinh (`/admin/settings/vesinh` - Hero banner, tiêu đề, hotline riêng, giới thiệu, lý do chọn chúng tôi, FAQs).
+- **Chuyển hướng `/admin*` & `quantri.*`:** `src/middleware.ts` chặn mọi request tới `/admin`, `/admin/*` hoặc hostname bắt đầu bằng `quantri.` (khi `hostname !== adminHost`) và redirect (HTTP 307) sang `NEXT_PUBLIC_ADMIN_URL` (mặc định `https://quantri.thanhxuanlaundry.com`), đồng thời ánh xạ đường dẫn tương ứng (`/admin` $\rightarrow$ `/dashboard`, `/admin/articles/create` $\rightarrow$ `/articles/new`, `/admin/articles/:id` $\rightarrow$ `/articles/edit/:id`, `/admin/accounts` $\rightarrow$ `/users`, `/admin/settings/:tab` $\rightarrow$ `/settings?tab=:tab`).
+- **Tách type Public độc lập:** `IArticle` và `IArticleCategoryRef` được tách sang `src/features/public/articles/public-articles.types.ts` (re-export tại `src/features/public/articles/index.ts`), không còn phụ thuộc vào `features/admin`.
+- **Cô lập mã nguồn Admin cũ:** `src/app/(admin)/`, `src/features/admin/`, `src/components/layout/admin/` và `ProfileModal.tsx` được cất nguyên trạng vào `_archive_admin/` ở gốc repo để đối chiếu trước khi xóa hẳn ở đợt dọn dẹp sau.
 
 ---
 
@@ -86,62 +79,33 @@ fe-nextjs-thanhxuan-laundry/src/
 │   │   ├── gioi-thieu/                  # Giới thiệu công ty
 │   │   └── lien-he/                     # Form liên hệ & bản đồ (page.tsx -> ContactPage)
 │   │
-│   ├── (admin)/admin/                   # Route Group: CMS Quản Trị
-│   │   ├── layout.tsx                   # AdminShellComponent (Sidebar & Topbar CMS)
-│   │   ├── login/                       # Trang đăng nhập Admin (LoginFormComponent)
-│   │   ├── dashboard/                   # Bảng điều khiển tổng hợp (DashboardPage)
-│   │   ├── articles/                    # Quản lý bài viết SEO (ArticleManagerPage)
-│   │   ├── categories/                  # Quản lý danh mục bài viết / dịch vụ (CategoryManagerPage)
-│   │   ├── contacts/                    # Quản lý khách hàng liên hệ (ContactManagerPage)
-│   │   ├── crm/                         # Pipeline chăm sóc khách hàng (CrmManagerPage)
-│   │   ├── orders/                      # Quản trị đơn giặt sấy (OrdersManagerPage)
-│   │   ├── zalo-marketing/              # Quản lý chiến dịch Zalo OA (ZaloMarketingPage)
-│   │   ├── email-marketing/             # Quản lý chiến dịch Email (EmailMarketingPage)
-│   │   ├── accounts/                    # Quản lý tài khoản Admin (AccountManagerPage)
-│   │   └── settings/                    # Cấu hình website (SettingEditor*Component)
-│   │
-│   ├── api/                             # Route Handlers nội bộ (proxy, upload)
+│   ├── offline/                         # Trang fallback ngoại tuyến PWA
+│   ├── api/                             # Route Handlers nội bộ (proxy)
 │   ├── globals.css                      # Tailwind tokens & CSS Variables
-│   ├── layout.tsx                       # Root Layout (Font Inter, Metadata chung)
+│   ├── layout.tsx                       # Root Layout (Font Be_Vietnam_Pro & Barlow_Condensed, Metadata chung)
 │   ├── robots.ts                        # Trả về robots.txt tự động
 │   └── sitemap.ts                       # Sinh sitemap.xml động từ Backend API
 │
 ├── components/                          # UI & Shared Components dùng chung
-│   ├── common/                          # Tiện ích chung (ConfirmAlertDialogComponent, ProfileModal, ThemeToggleComponent, ThemeProvider)
-│   ├── layout/                          # Layout shells & navigation
-│   │   ├── admin/                       # AdminShellComponent, AdminHeaderComponent, AdminSidebarComponent
-│   │   └── public/                      # PublicHeaderComponent, PublicFooterComponent, DraggableFloatingContactComponent
+│   ├── common/                          # Tiện ích chung (ConfirmAlertDialogComponent, ThemeToggleComponent, ThemeProvider, motion/)
+│   ├── layout/public/                   # PublicHeaderComponent, PublicFooterComponent, DraggableFloatingContactComponent
 │   └── ui/                              # shadcn/ui primitives (Button, Input, Dialog, Table, Form...)
 │
-├── features/                            # Feature-based Flat Colocation
-│   ├── admin/                           # 11 Modules Quản Trị CMS
-│   │   ├── articles/                    # ArticleManagerPage.tsx, modals/ (ArticleEditorModal, ArticleTrashModal), components/
-│   │   ├── categories/                  # CategoryManagerPage.tsx, modals/ (CategoryEditorModal), admin-categories.service.ts
-│   │   ├── contacts/                    # ContactManagerPage.tsx, modals/ (ContactTrashModal), components/
-│   │   ├── crm/                         # CrmManagerPage.tsx, components/ (CrmManagerTable, CrmManagerToolbar)
-│   │   ├── dashboard/                   # DashboardPage.tsx
-│   │   ├── email-marketing/             # EmailMarketingPage.tsx, modals/, components/
-│   │   ├── orders/                      # OrdersManagerPage.tsx, modals/, components/
-│   │   ├── settings/                    # SettingsPage.tsx, components/ (SettingEditor*Component, SettingEditorVesinhComponent, sections/vesinh/*), hooks/useAdminSettingsVesinhHandlers
-│   │   ├── users/                       # AccountManagerPage.tsx, modals/ (AccountEditorModal)
-│   │   ├── auth/                        # LoginFormComponent.tsx, admin-auth.service.ts
-│   │   ├── zalo/                        # ZaloMarketingPage.tsx, admin-zalo.service.ts
-│   │   └── index.ts                     # Barrel export 11 feature quản trị
-│   │
-│   └── public/                          # 7 Modules Web Khách Hàng B2B & Public
-│       ├── home/                        # HomePage.tsx, components/ (HeroSection, IntroSection, ServicesGrid, WhyChooseUs, FaqSection, PreFooterCta)
-│       ├── vesinh/                      # Trang đích SEO Vệ sinh Doanh nghiệp (/vesinh & subdomain vesinh.): VesinhHomePage.tsx, components/ (Hero, Intro, ServicesGrid, Process, WhyChooseUs, Faq, PreFooterCta)
-│       ├── articles/                    # ArticleListPage.tsx, components/ (ArticleList, ArticleSortFilter)
-│       ├── contacts/                    # ContactPage.tsx, public-contacts.service.ts, public-contacts.action.ts
-│       ├── services/                    # ServiceDetailPage.tsx, public-services.service.ts
-│       ├── settings/                    # public-settings.service.ts
-│       ├── seo/                         # Cấu hình Metadata & Schema.org JSON-LD
-│       └── index.ts                     # Barrel export các feature public
+├── features/public/                     # 7 Modules Web Khách Hàng B2B & Public
+│   ├── home/                            # HomePage.tsx, components/ (HeroSection, IntroSection, ServicesGrid, WhyChooseUs, FaqSection, PreFooterCta)
+│   ├── vesinh/                          # Trang đích SEO Vệ sinh Doanh nghiệp (/vesinh & subdomain vesinh.)
+│   ├── articles/                        # ArticleListPage.tsx, public-articles.types.ts, public-articles.service.ts, components/
+│   ├── contacts/                        # ContactPage.tsx, public-contacts.service.ts, public-contacts.action.ts
+│   ├── services/                        # ServiceDetailPage.tsx, public-services.service.ts
+│   ├── settings/                        # public-settings.service.ts
+│   ├── seo/                             # Cấu hình Metadata & Schema.org JSON-LD
+│   └── index.ts                         # Barrel export các feature public
 │
 ├── services/                            # Tầng kết nối API Backend tập trung (api.service.ts)
 ├── types/                               # TypeScript Interfaces & DTOs
-└── middleware.ts                        # Bảo vệ route /admin/*, kiểm tra JWT Cookie
+└── middleware.ts                        # Rewrite vesinh.* -> /vesinh; Redirect /admin* & quantri.* -> NEXT_PUBLIC_ADMIN_URL
 ```
+*(Ghi chú: Mã nguồn `/admin` cũ trước Plan 74 nằm trong thư mục lưu trữ `_archive_admin/` ở gốc repo, đã loại trừ khỏi `tsconfig.json` và `eslint.config.mjs`)*
 
 ---
 
@@ -209,16 +173,12 @@ sequenceDiagram
 
 ---
 
-### 2.5. Tên Miền Phụ Quản Trị (quantri.thanhxuanlaundry.com) & Native Mobile Back Handler
+### 2.5. Ngưng `/admin` Trên Next.js & Redirect Sang Cổng Quản Trị Tập Trung (Plan 74)
 
-1. **Subdomain quantri.thanhxuanlaundry.com:**
-   - Ánh xạ trực tiếp vào phân hệ Quản trị CMS (`/admin`), tách biệt hoàn toàn môi trường PWA của Ban Quản trị khỏi Web Khách Hàng.
-   - **Next.js Middleware Routing:** Tự động nhận diện hostname `quantri.`:
-     - Truy cập gốc `/` rewrite nội bộ sang `/admin` (tự động điều hướng `/login` hoặc `/dashboard` theo trạng thái đăng nhập).
-     - Truy cập các đường dẫn chức năng CMS (`/dashboard`, `/posts`, `/customers`, `/login`...) rewrite nội bộ sang `/admin/...`, duy trì URL sạch đẹp trên thanh địa chỉ.
-     - Yêu cầu Web App Manifest `/manifest.webmanifest` được rewrite về Route Handler riêng `/api/manifest/admin`.
-   - **Quản Trị Web App Manifest (`/api/manifest/admin`):** Khai báo tên app chính thức **"Quản trị Thanh Xuân"** (short_name: **"Quản trị Thanh Xuân"**), `start_url: "/"`, `display: "standalone"`, cho phép cài đặt app độc lập lên điện thoại.
-   - **Chủ Động Nhắc Cài Đặt PWA (`PwaInstallPromptComponent`):** Phát hiện thiết bị di động chưa cài app, tự động hiển thị banner "Cài Đặt App Quản trị Thanh Xuân" sau 2.5s với nút "Cài đặt ngay" (hỗ trợ native prompt Chromium và modal hướng dẫn Safari iOS qua `IosInstallGuideModal`).
+1. **Chuyển hướng về `fe-react-thanhxuan-admin`:**
+   - Từ Plan 74, `quantri.thanhxuanlaundry.com` được phục vụ tĩnh bởi `fe-react-thanhxuan-admin` (React SPA + Vite tại `/var/www/quantri/dist`), không còn chạy qua SSR của Next.js `fe-nextjs-thanhxuan-laundry`.
+   - Mọi truy cập cũ vào `/admin`, `/admin/*` trên `thanhxuanlaundry.com` (hoặc hostname `quantri.*` nếu đi qua Next.js) được `src/middleware.ts` chuyển hướng (307) sang `NEXT_PUBLIC_ADMIN_URL` (mặc định `https://quantri.thanhxuanlaundry.com`) kèm map route tương ứng (`/articles/new`, `/articles/edit/:id`, `/users`, `/settings?tab=...`).
+   - `PwaInstallPromptComponent.tsx` chỉ kiểm tra `hostname.startsWith('quantri.') || hostname.startsWith('admin.')` (đã gỡ bỏ `pathname.startsWith('/admin')`).
 2. **Xử Lý Nút Back Mobile Cho Popup / Modal (Native App Back Button):**
    - Tích hợp bộ xử lý History Popstate vào component cốt lõi `Dialog` ([dialog.tsx](file:///root/Project_Thanh_Xuan_Company/fe-nextjs-thanhxuan-laundry/src/components/ui/dialog.tsx)): Khi mở bất kỳ Dialog/Modal nào, đẩy state ảo vào `history.pushState({ modalOpen: true }, '')`.
    - Khi người dùng bấm nút Back vật lý hoặc vuốt cạnh mép màn hình điện thoại, sự kiện `popstate` kích hoạt đóng modal mà không làm thoát trang hay nhảy về màn hình chính.
