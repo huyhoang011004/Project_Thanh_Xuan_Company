@@ -4,6 +4,14 @@ Tài liệu ghi nhận toàn bộ lịch sử tiến hóa, các giai đoạn nâ
 
 ## 2026-12-08
 
+### Fix (`R1–R5` — Plan 73, `fe-nextjs-thanhxuan-laundry`): Tối ưu Responsive Header, Hỗ Trợ Bàn Phím/Cảm Ứng & Dọn Props Dư Thừa
+
+- **Thay đổi đã thực hiện:**
+  1. **Responsive `md`/`lg`/`xl` (`PublicMainNavBarComponent.tsx`):** Thu gọn ô tìm kiếm ở breakpoint `md` (`768px–1023px`) thành nút icon mở drawer tìm kiếm chung với mobile (`lg:hidden`), chỉnh kích thước logo (`text-2xl xl:text-3xl`), font/padding tab (`text-xs lg:text-[13px] xl:text-[15px]`) và ô search `lg:w-40 xl:w-64 2xl:w-72` để 3 tab không tràn layout tại `md` và `lg`.
+  2. **Hỗ trợ bàn phím & cảm ứng (`PublicMainNavBarComponent.tsx`, `HeaderClientWrapperComponent.tsx`):** Bổ sung `onPointerEnter` (bỏ qua `touch`), `onFocus` / `onBlur` (kiểm tra `relatedTarget` của `<header>`), chạm lần 1 mở Mega Menu trên thiết bị cảm ứng (`lastPointerTypeRef`) và thuộc tính `aria-haspopup` / `aria-expanded`.
+  3. **Dọn CSS, props & lưới Mega Menu (`HeaderClientWrapperComponent.tsx`, `PublicMobileBottomNavComponent.tsx`, `PublicSubMenuComponent.tsx`):** Gỡ class `relative` trùng với `sticky` trên `<header>`, loại bỏ props/field thừa (`setActiveParentCategory`, `currentMenu`, `logoText2`), và chỉnh lưới nhóm `about` sang `grid-cols-3 lg:grid-cols-6` tránh chật card tại `768px`.
+- **Kiểm chứng:** `pnpm exec tsc --noEmit`, `eslint` trên 5 file header và `pnpm build` (`next build`) pass 100%; SSR HTML + 7 route danh mục trên `next start` trả về HTTP 200.
+
 ### Fix (`R7` — `fe-react-thanhxuan-admin`): Ẩn bộ lọc danh mục & thùng rác bài viết khi chọn tenant `moving`
 
 - **Nguyên nhân gốc & Thay đổi:**

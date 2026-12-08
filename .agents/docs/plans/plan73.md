@@ -208,4 +208,5 @@
   - Tạo `headerMenuConfig.ts` (206 dòng), cập nhật `HeaderClientWrapperComponent.tsx` (131 dòng), `PublicMainNavBarComponent.tsx` (191 dòng), `PublicSubMenuComponent.tsx` (110 dòng).
   - Seed idempotent 7 danh mục vào `laundry_express.categories` (5 inserted, 2 skipped do đã tồn tại).
   - Verify: `eslint` (4 file header), `tsc --noEmit`, `next build` pass; 7 route danh mục trả về HTTP 200.
+  - Fix Review 73 (`R1–R5`): Thu gọn ô tìm kiếm thành icon toggle dưới `lg` và tinh chỉnh spacing `md`/`lg` chống tràn ngang; bổ sung `onFocus`/`onBlur`, `aria-haspopup`/`aria-expanded` và chạm lần 1 mở Mega Menu cho `touch`; bỏ `relative` thừa trên `<header>`, dọn props dư ở `PublicMobileBottomNavComponent` và `logoText2`, chỉnh lưới nhóm `about` sang `grid-cols-3 lg:grid-cols-6`. Verify lại `tsc --noEmit`, `eslint` (5 file header), `pnpm build` (`next build`) và SSR/7 route trên `next start` đều pass (Chromium Playwright chưa chạy được do máy chủ chưa cài binary Chromium).
   - Deviation: Không có.
