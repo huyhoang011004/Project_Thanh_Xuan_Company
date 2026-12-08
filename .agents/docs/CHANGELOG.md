@@ -2,6 +2,61 @@
 
 Tài liệu ghi nhận toàn bộ lịch sử tiến hóa, các giai đoạn nâng cấp, bugfix và triển khai tính năng của Hệ sinh thái Công ty Thanh Xuân qua từng Plan.
 
+## 2026-12-08
+
+### Fix (`R6–R7` — Plan 73, `fe-nextjs-thanhxuan-laundry`): Đóng Mega Menu Khi Chạm Ngoài Header & Điều Hướng Bàn Phím `ArrowDown`
+
+- **Nguyên nhân gốc & Thay đổi:**
+  1. **`HeaderClientWrapperComponent.tsx`:** Gắn `headerRef` vào `<header>` và đăng ký listener `pointerdown` trên `document` khi `hoveredMenu !== null` để đóng Mega Menu khi chạm/click vào vùng nội dung ngoài `<header>` trên thiết bị cảm ứng.
+  2. **`PublicMainNavBarComponent.tsx`:** Bổ sung `keydown` listener toàn cục reset `lastPointerTypeRef` khi nhấn `Tab` (tránh kẹt trạng thái `"touch"` trước khi focus vào tab đầu tiên), gắn `aria-controls="public-mega-menu"` và xử lý phím `ArrowDown` trên tab `<Link>` để chuyển focus vào card đầu tiên trong Mega Menu (cho cả tab `contact` và `services`).
+  3. **`PublicSubMenuComponent.tsx`:** Gắn `id="public-mega-menu"` và đổi `hover:border-[#1181c0]` thành `hover:border-b-[#1181c0]` (kèm `focus-visible:border-b-[#1181c0]` và `focus-visible:bg-slate-50`) để chỉ tô viền đáy xanh `#1181c0` khi hover/focus card.
+- **Kiểm chứng:** `pnpm exec tsc --noEmit`, `eslint` trên 3 file vừa sửa và `pnpm build` (`next build`) pass 100%.
+
+### Fix (`R1–R5` — Plan 73, `fe-nextjs-thanhxuan-laundry`): Tối ưu Responsive Header, Hỗ Trợ Bàn Phím/Cảm Ứng & Dọn Props Dư Thừa
+
+- **Thay đổi đã thực hiện:**
+  1. **Responsive `md`/`lg`/`xl` (`PublicMainNavBarComponent.tsx`):** Thu gọn ô tìm kiếm ở breakpoint `md` (`768px–1023px`) thành nút icon mở drawer tìm kiếm chung với mobile (`lg:hidden`), chỉnh kích thước logo (`text-2xl xl:text-3xl`), font/padding tab (`text-xs lg:text-[13px] xl:text-[15px]`) và ô search `lg:w-40 xl:w-64 2xl:w-72` để 3 tab không tràn layout tại `md` và `lg`.
+  2. **Hỗ trợ bàn phím & cảm ứng (`PublicMainNavBarComponent.tsx`, `HeaderClientWrapperComponent.tsx`):** Bổ sung `onPointerEnter` (bỏ qua `touch`), `onFocus` / `onBlur` (kiểm tra `relatedTarget` của `<header>`), chạm lần 1 mở Mega Menu trên thiết bị cảm ứng (`lastPointerTypeRef`) và thuộc tính `aria-haspopup` / `aria-expanded`.
+  3. **Dọn CSS, props & lưới Mega Menu (`HeaderClientWrapperComponent.tsx`, `PublicMobileBottomNavComponent.tsx`, `PublicSubMenuComponent.tsx`):** Gỡ class `relative` trùng với `sticky` trên `<header>`, loại bỏ props/field thừa (`setActiveParentCategory`, `currentMenu`, `logoText2`), và chỉnh lưới nhóm `about` sang `grid-cols-3 lg:grid-cols-6` tránh chật card tại `768px`.
+- **Kiểm chứng:** `pnpm exec tsc --noEmit`, `eslint` trên 5 file header và `pnpm build` (`next build`) pass 100%; SSR HTML + 7 route danh mục trên `next start` trả về HTTP 200.
+
+### Fix (`R7` — `fe-react-thanhxuan-admin`): Ẩn bộ lọc danh mục & thùng rác bài viết khi chọn tenant `moving`
+
+- **Nguyên nhân gốc & Thay đổi:**
+  - `useAdminArticles.ts`: Bổ sung `isMoving = tenant === "moving"`, thêm `type?: string` vào `ICategoryTreeItem`, tự động reset `isTrashMode = false`, `categoryFilter = "ALL"` và `statusFilter = "ALL"` (nếu đang ở `"TRASH"`) khi chuyển sang tenant `moving`.
+  - `ArticleManagerPage.tsx` & `ArticleManagerToolbarComponent.tsx`: Truyền prop `isMoving` xuống toolbar để ẩn dropdown lọc danh mục và cụm nút `Thùng rác` / `Dọn dẹp`, đồng thời ẩn `ArticleTrashModal` khi `isMoving` là `true` và thay `any[]` bằng `ICategoryTreeItem[]`.
+- **Kiểm chứng:** `pnpm exec tsc --noEmit` và `pnpm build` (`tsc -b && vite build`) pass 100% trên `fe-react-thanhxuan-admin`.
+
+### Plan 73: Thiết Kế Lại Header & Mega Menu Kiểu Rentokil cho Web Thanh Xuân (`fe-nextjs-thanhxuan-laundry`)
+
+- **Thay đổi đã thực hiện:**
+  1. **Cấu hình & Chống 404 (`header/headerMenuConfig.ts`):** Định nghĩa type-safe `HEADER_MAIN_TABS`, `MEGA_MENU_ITEMS` (3 nhóm `contact` 3 ô, `services` 4 ô, `about` 6 ô) và `resolveMegaMenuHref` kiểm tra đệ quy cây danh mục DB trước khi render link, tự fallback về trang cha nếu slug chưa có hoặc bị ẩn.
+  2. **Quản lý State Header (`HeaderClientWrapperComponent.tsx`):** Tách rõ `hoveredMenu` (mở Mega Menu khi hover, đóng khi rời `<header>`, đổi route hoặc nhấn `Escape`) và `activeRouteMenu` (chỉ gạch chân tab đang đứng, không tự bung che nội dung).
+  3. **Thanh Điều Hướng & Mega Menu (`PublicMainNavBarComponent.tsx`, `PublicSubMenuComponent.tsx`):** Cập nhật 3 tab Rentokil với gạch chân trắng cạnh đáy trên nền `#1181c0`, giữ logo `THANH XUÂN` trắng font condensed + ô search gọn trên 1 hàng từ `md`; Mega Menu overlay nền trắng card ngang với icon Lucide line-art (`strokeWidth={1.35}`), divider dọc và hover indicator `#1181c0`.
+  4. **Seed MongoDB (`laundry_express.categories`):** Chạy seed idempotent 7 danh mục chuẩn (`ben-vung`, `vi-sao-chon-thanh-xuan`, `thong-tin-cong-ty`, `co-hoi-nghe-nghiep`, `giat-say-cong-nghiep`, `giat-dem-sofa-rem`, `cac-dich-vu-bo-sung`).
+- **Kết quả kiểm chứng:** `eslint` trên 4 file header, `tsc --noEmit` và `next build` pass 100%; 7 URL danh mục trả về HTTP 200.
+
+### Plan 74: Đồng Bộ & Hoàn Thiện Cổng Quản Trị `fe-react-thanhxuan-admin` và Ngưng Sử Dụng `/admin` tại `fe-nextjs-thanhxuan-laundry`
+
+- **Track A (`fe-react-thanhxuan-admin`):**
+  1. **Điều hướng & Auth UX (`TenantContext.tsx`, `Sidebar.tsx`, `Header.tsx`):** Bổ sung `publicUrl` theo tenant (`VITE_LAUNDRY_PUBLIC_URL` / `VITE_MOVING_PUBLIC_URL`), gắn link mở trang khách trên logo/tên thương hiệu ở Sidebar và thêm nút Đăng xuất nhanh ở Header.
+  2. **Upload ảnh qua `apiClient` (`upload.service.ts`):** Tạo `uploadImageFile` gọi `POST /upload/image` qua `apiClient` (đính kèm Bearer token & `x-tenant-id`) thay thế toàn bộ 10 chỗ gọi `fetch("/api/upload")` trong `src/features/settings/components/` và `ArticleEditorSettingsComponent.tsx`.
+  3. **Khôi phục Articles Editor (`@tiptap/*`, `RichTextEditorComponent`, `ArticleEditorPage.tsx`, `ArticleEditorModal.tsx`, `useAdminArticles.ts`, `useArticleAiAssistant.ts`):** Cài đặt `@tiptap/*` (`3.35.2`), khôi phục `RichTextEditorComponent` (tách `RichTextColorPickers.tsx`), SEO Meta (`seoMeta`), AI Assistant (`@Controller(['ai', 'api/ai'])` trên Backend tương thích Nginx `/api/` -> `/`, gửi API key qua header `x-ai-api-key` kèm debounce), Auto-save có kiểm tra nội dung rỗng, danh mục 3 loại `/categories/tree`, `sortFilter`, `limit: 100`, đồng bộ `GET /articles/detail/:id`, `GET /v1/moving/articles/detail/:id`, giữ `categoryId: 'NONE'` khi gỡ danh mục, chuẩn hóa luồng multi-tenant `laundry`/`moving` và xóa vĩnh viễn/dọn thùng rác qua `DELETE /articles/bulk-delete`.
+  4. **Đồng bộ `contacts`, `users`, `dashboard`:** Sửa xóa vĩnh viễn/dọn thùng rác qua `DELETE /contacts/bulk-delete`, `PATCH /contacts/:id/status`, `PUT /contacts/:id/restore`, `PUT /contacts/bulk-trash`, `PUT /contacts/bulk-restore`; bỏ `password` rỗng khi sửa user và chuẩn hóa role `admin`/`staff` trong `AccountEditorModal.tsx`; đồng bộ `DashboardPage.tsx` với `GET /dashboard/stats` và bảng Liên hệ mới nhất.
+- **Track B (`fe-nextjs-thanhxuan-laundry`):**
+  1. **Tách `IArticle` sang Public:** Tạo `src/features/public/articles/public-articles.types.ts` và cập nhật 7 file public.
+  2. **Archive `/admin` cũ:** Di chuyển `src/app/(admin)`, `src/features/admin`, `src/components/layout/admin`, `ProfileModal.tsx` sang `_archive_admin/`; cập nhật `tsconfig.json` và `eslint.config.mjs` loại trừ `_archive_admin`.
+  3. **Redirect sang cổng quản trị tập trung:** Cập nhật `src/middleware.ts` redirect mọi `/admin*` và `quantri.*` về `NEXT_PUBLIC_ADMIN_URL` (`https://quantri.thanhxuanlaundry.com`) kèm map route tương ứng.
+
+### Plan 72: Cập Nhật Logo Web, TopBar Nền Trắng Chữ Navy & Header Nền Xanh Dương `#1181c0` (`fe-nextjs-thanhxuan-laundry`)
+
+- **Thay đổi đã thực hiện:**
+  1. **Logo Web & PWA Icons:** Cập nhật `public/logo.jpg`, `public/logo.webp`, `public/icon.svg`, `src/app/icon.svg` và tái tạo toàn bộ `public/icons/*` (`favicon-16x16.png`, `favicon-32x32.png`, `apple-touch-icon.png`, `icon-192x192.png`, `icon-512x512.png`, maskable icons) theo logo mới `THANH XUÂN` (`500x500`, xanh dương `#1181c0`).
+  2. **TopBar (`PublicTopBarComponent.tsx`):** Đổi nền từ tối (`bg-slate-800`) sang trắng (`bg-white`), chữ xanh navy (`text-blue-950`), và cập nhật `marqueeText` mặc định thành *"Chào mừng đến với Thanh Xuân - Chuyên cung cấp các giải pháp vệ sinh công nghiệp và dịch vụ giặt ủi công nghiệp cho các nhà hàng, khách sạn, trường học. spa..."*.
+  3. **Header chính (`PublicMainNavBarComponent.tsx`, `layout.tsx`, `ThemeToggleComponent.tsx`):** Khai báo font `Barlow_Condensed` (`--font-logo`), đổi nền header sang `#1181c0` với toàn bộ chữ/icon màu trắng, hiển thị logo `THANH XUÂN` màu trắng font condensed (bỏ `LAUNDRY & CLEANING`), bỏ mục menu `Trang chủ` trên desktop `<nav>` và giữ link `/` gắn vào logo bên trái.
+- **Kết quả kiểm chứng:**
+  - `eslint` trên các file chỉnh sửa (0 lỗi mới), `tsc --noEmit` và `next build` pass 100%.
+
 ## 2026-11-27
 
 ### UI Tweaks: Tinh Chỉnh Ô Ghi Chú Đếm Đồ Nhà Hàng & Responsive Mobile Modal Nhập Món Ngoài (fe-react-thanhxuan-internal)

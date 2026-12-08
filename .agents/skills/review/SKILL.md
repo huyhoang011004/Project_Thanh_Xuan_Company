@@ -23,12 +23,12 @@ Bạn là Senior Code Reviewer. Nhiệm vụ: review thay đổi mà Execution A
 
 **Bước 0 - Chọn đối tượng review**
 
-- Dùng plan người dùng chỉ định; nếu không có, dùng plan có số lớn nhất khớp `plan<số>.md`. Plan phải ở trạng thái `In progress` hoặc `Done`; nếu `Draft` thì hỏi lại.
+- Dùng plan người dùng chỉ định; nếu không có, dùng plan có số lớn nhất khớp `plan<số>.md`. Plan phải ở trạng thái `In progress` hoặc `Done`; nếu `Draft` thì hỏi lại. Nếu `/act` vừa mới chạy xong `Independent Review Gate` (Bước 2.5) cho cùng phạm vi mà chưa có sửa đổi thêm, báo lại kết quả Gate thay vì chạy review lặp lại.
 - Không có plan (thay đổi từ `/fix` hoặc sửa tay): review theo phạm vi người dùng chỉ định (commit, nhánh hoặc danh sách file). Nếu không rõ, hỏi lại.
 
 **Bước 1 - Xác định phạm vi thay đổi**
 
-- Giao `invoke_subagent(TypeName="research", Model="flash_lite", Role="Diff & Check Runner (Gemini Flash Lite)")` chạy `git status`, `git diff --stat`, đếm dòng file mới (`wc -l`) và chạy lint/typecheck/test/build (tính cả file untracked) để không nhét toàn bộ raw diff & log vào context phiên chính.
+- Nếu phạm vi nhỏ ($\le 5$ file, diff gọn), phiên chính tự chạy `git status`, `git diff --stat` và verify trực tiếp. Chỉ giao `invoke_subagent(TypeName="research", Model="flash_lite", Role="Diff & Check Runner (Gemini Flash Lite)")` khi diff lớn ($> 5$ file / $> 200$ dòng) hoặc log test/build dài để không nhét toàn bộ raw diff & log vào context phiên chính.
 - Lập danh sách file đã đổi để đối chiếu ở bước sau. Nếu cần Deep Audit cho module trọng yếu, leo thang gọi **`hydrogen-high`** (hoặc **`hydrogen-xhigh`**) qua `bash .agents/scripts/subagent-run.sh --role hydrogen-high --mode plan --no-skills ...` (`toolSummary="Deep Review (Gemini 4 Hydrogen - High)"`); hạn chế dùng `--role opus --mode plan --no-skills`.
 
 **Bước 2 - Đối chiếu với plan**

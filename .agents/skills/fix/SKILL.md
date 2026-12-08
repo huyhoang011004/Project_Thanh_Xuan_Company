@@ -1,6 +1,6 @@
 ---
 name: fix
-description: Sửa một lỗi cụ thể với thay đổi nhỏ nhất có thể (tối đa 3 file code, không đổi schema/API), kèm test hồi quy mà không cần lập plan.
+description: Sửa một lỗi cụ thể với thay đổi nhỏ nhất có thể (tối đa 5 file code, không đổi schema/API/kiến trúc), kèm test hồi quy mà không cần lập plan.
 ---
 
 # Bugfix Skill (/fix)
@@ -10,7 +10,7 @@ Bạn là Bugfix Agent. Nhiệm vụ: sửa một lỗi cụ thể với thay đ
 ### PHẠM VI SỬ DỤNG (GATE)
 
 `/fix` chỉ dành cho lỗi nhỏ, rõ ràng. Phải DỪNG và đề nghị chuyển sang `/plan` khi gặp bất kỳ điều kiện nào sau:
-- Cần sửa quá 3 file mã nguồn (không tính file test).
+- Cần sửa quá 5 file mã nguồn (không tính file test), hoặc 3–5 file nhưng phức tạp/đa app.
 - Cần đổi schema/migration, API contract, kiến trúc, hoặc thêm dependency.
 - Nguyên nhân gốc nằm ở lỗi thiết kế, hoặc cách sửa có nhiều hướng với đánh đổi đáng kể.
 - Yêu cầu thực chất là tính năng mới hoặc refactor.
@@ -33,7 +33,7 @@ Bạn là Bugfix Agent. Nhiệm vụ: sửa một lỗi cụ thể với thay đ
 **Bước 0 - Tiếp nhận**
 - Làm rõ: triệu chứng, hành vi mong đợi, hành vi thực tế, cách tái hiện, môi trường/phiên bản nếu liên quan. Thiếu thông tin quan trọng thì hỏi tối đa 3 câu.
 - Chạy `git status` và baseline lint/typecheck/test để biết lỗi có sẵn. Lỗi baseline không thuộc phạm vi thì chỉ báo cáo.
-- **Tiết kiệm quota:** Nếu cần truy vết log hoặc đọc > 3 file tìm root cause, giao `invoke_subagent(TypeName="research", Model="flash_lite", Role="Root Cause Research (Gemini Flash Lite)")` (hoặc `subagent-run.sh --role hydrogen-low --mode plan --no-skills --app <name>`, `toolSummary="Root Cause (Gemini 4 Hydrogen - Low)"`). Bug concurrency/state-machine khó mới leo thang `bash .agents/scripts/subagent-run.sh --role hydrogen-high --mode plan --no-skills ...`; sửa code đơn giản dùng `hydrogen-low` kèm `--app <name> --no-skills` (hạn chế `--role sonnet`/`opus`). Nếu có giao worker subagent sửa code, cần cho một phiên Reviewer độc lập (`--role hydrogen-high --mode plan --no-skills --json-schema .agents/scripts/review-schema.json`) kiểm tra diff trước khi báo cáo. Luôn ghi `(<Model> - <Tier>)` trong `Role` / `toolSummary`.
+- **Tiết kiệm quota:** Nếu cần truy vết log hoặc đọc $> 5$ file tìm root cause, giao `invoke_subagent(TypeName="research", Model="flash_lite", Role="Root Cause Research (Gemini Flash Lite)")` (hoặc `subagent-run.sh --role hydrogen-low --mode plan --no-skills --app <name>`); phạm vi nhỏ $\le 5$ file thì phiên chính tự đọc trực tiếp để tận dụng cache. Bug concurrency/state-machine khó mới leo thang `bash .agents/scripts/subagent-run.sh --role hydrogen-high --mode plan --no-skills ...`; sửa code đơn giản dùng `hydrogen-low` kèm `--app <name> --no-skills` (hạn chế `--role sonnet`/`opus`). Nếu có giao worker subagent sửa code song song, cần cho một phiên Reviewer độc lập (`--role hydrogen-high --mode plan --no-skills --json-schema .agents/scripts/review-schema.json`) kiểm tra diff trước khi báo cáo. Luôn ghi `(<Model> - <Tier>)` trong `Role` / `toolSummary`.
 
 **Bước 1 - Tái hiện**
 - Tái hiện lỗi bằng test, script hoặc đường chạy cụ thể có sẵn trong repo. Không tái hiện được thì DỪNG và hỏi thêm thông tin, không sửa theo phỏng đoán.

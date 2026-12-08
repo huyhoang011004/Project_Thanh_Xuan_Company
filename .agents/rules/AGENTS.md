@@ -8,7 +8,7 @@ Nguồn quy ước tối thiểu luôn nạp cho mọi agent trong hệ sinh th�
 
 ## 1. Nguyên tắc cốt lõi & An toàn
 
-- **Đồng bộ Git đầu phiên:** Đầu mỗi phiên làm việc mới, kiểm tra `git status` và `git pull` code mới nhất về trước khi đọc/sửa code (nếu working tree có thay đổi chưa commit hoặc conflict thì báo user trước, không tự ý ghi đè).
+- **Đồng bộ Git trước khi sửa:** Trước khi sửa code, kiểm tra `git status` (chỉ `git pull` khi bắt đầu chặng làm việc mới hoặc khi user yêu cầu; nếu working tree có thay đổi chưa commit hoặc conflict thì báo user trước, không tự ý ghi đè).
 - **Dẫn chứng:** Mọi nhận định về code hiện có phải kèm `path:line`. Chưa xác minh được thì nêu rõ.
 - **Nguồn sự thật:** Code là hiện trạng; Plan là ý định thay đổi; 5 trụ cột tài liệu trong `.agents/docs/` (`SRS_SDD.md`, `.agents/docs/srs_sdd/srs_sdd_<app>.md`, `DATABASE_DICTIONARY.md`, `CODEBASE_ATLAS.md`, `CHANGELOG.md`) phản ánh kiến trúc sau khi hoàn tất.
 - **Phân định 2 luồng công việc:**
@@ -16,8 +16,8 @@ Nguồn quy ước tối thiểu luôn nạp cho mọi agent trong hệ sinh th�
   - **Ngoại lệ sửa UI nhỏ nhặt** *(chỉnh CSS/Tailwind, layout, spacing, text, icon, màu sắc, hiển thị... không đổi logic/API/schema)*: Sửa trực tiếp luôn, **KHÔNG** chạy `build`/`lint`/`typecheck`/test cho tốn token; báo ngắn gọn phần đã sửa và **hỏi lại user có cần build check không**, chỉ chạy khi user trả lời có.
   - **Luồng 2 (Chỉnh sửa lẻ không lên Plan - `/fix`, quick edits):**
     - *Pha 1:* Sửa code xong **chỉ báo cáo ngắn gọn và DỪNG CHỜ USER DUYỆT OK** (không build, không sửa docs, không commit/push).
-    - *Pha 2:* Chỉ khi user duyệt OK (*"ok", "chốt commit"*), mới chạy DoD, cập nhật `CHANGELOG.md`/`SRS_SDD.md`, và commit/push `dev`.
-- **Luật Gác Cổng (bắt buộc khi chat tự do hoặc phiên chính chạy `Low`):** Không tự ý code trực tiếp nếu chạm 1 trong 4 dấu hiệu: (1) tạo/đổi DB schema/collection -> `/plan` + `hydrogen-high`/`xhigh`; (2) sửa logic $\ge 3$ file -> chia track theo `orchestrator.md` hoặc `/plan` -> `/act`; (3) Auth / thanh toán / bảo mật API / concurrency -> `hydrogen-high`/`xhigh` + Spec-locked Tests; (4) sửa cùng lỗi fail 2 lần -> tự leo thang `hydrogen-high`/`xhigh` (qua `subagent-run.mjs`, không dùng `inherit` nếu phiên chính là `Low`).
+    - *Pha 2:* Chỉ khi user duyệt OK (*"ok", "chốt commit"*), mới chạy verify (`lint`, `typecheck`, `test` liên quan; chỉ `build` nếu đổi config/routing/dependency), cập nhật `CHANGELOG.md`, và commit/push `dev`.
+- **Luật Gác Cổng (bắt buộc khi chat tự do hoặc phiên chính chạy `Low`):** Không tự ý code trực tiếp nếu chạm 1 trong 4 dấu hiệu: (1) tạo/đổi DB schema/collection -> `/plan` + `hydrogen-high`/`xhigh`; (2) sửa logic $> 5$ file (hoặc 3–5 file nhưng phức tạp/đa app) -> chia track theo `orchestrator.md` hoặc `/plan` -> `/act`; (3) Auth / thanh toán / bảo mật API / concurrency -> `hydrogen-high`/`xhigh` + Spec-locked Tests; (4) sửa cùng lỗi fail 2 lần -> tự leo thang `hydrogen-high`/`xhigh` (qua `subagent-run.mjs`, không dùng `inherit` nếu phiên chính là `Low`).
 - **Git & Bảo mật:** Commit tiếng Việt tự nhiên + thuật ngữ kỹ thuật tiếng Anh (`feat(...)`, `fix(...)`). **CẤM** push trực tiếp `master`/`main`; cấm `git reset --hard`, `rm -rf`, drop DB thủ công, force push, `docker-compose build` trên VPS; cấm đọc/in `.env`/secrets; cấm tự cài dependency ngoài plan hoặc ghi/xóa DB thật.
 
 ## 2. Thông tin dự án & Lệnh kiểm thử

@@ -66,7 +66,14 @@ const allowStop = () => {
     return allowStop();
   }
 
-  if (!STOP_REASONS.has(input.terminationReason) || input.fullyIdle === false) return allowStop();
+  if (
+    !STOP_REASONS.has(input.terminationReason) ||
+    input.fullyIdle === false ||
+    input.permissionMode === "plan" ||
+    input.mode === "plan"
+  ) {
+    return allowStop();
+  }
 
   const sessionKey = String(input.conversationId || process.ppid || 'default').replace(/[^a-zA-Z0-9_-]/g, '_');
   const counterFile = path.join(os.tmpdir(), `agy-stop-counter-${sessionKey}.json`);

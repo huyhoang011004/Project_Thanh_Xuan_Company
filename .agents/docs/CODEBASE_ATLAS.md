@@ -2,7 +2,7 @@
 
 > **Mục đích:** Cung cấp bản đồ chỉ mục trực tiếp (Direct Navigation Map) cho AI Agent và Kỹ sư phát triển.  
 > **Nguyên tắc hoạt động:** Agent đọc file này trước tiên để xác định chính xác các file mã nguồn (Controller, Service, Repository, DTO, Page, Modal, Hook) cần can thiệp cho từng tác vụ, **loại bỏ hoàn toàn việc phải dò tìm (grep/list_dir) lặp đi lặp lại**.  
-> **Phiên bản:** 2.2 | **Ngày cập nhật:** 2026-10-29  
+> **Phiên bản:** 2.3 | **Ngày cập nhật:** 2026-12-08  
 > **Quy chuẩn duy trì:** Tuân thủ Definition of Done trong [AGENTS.md](file:///d:/PROJECT/Website_Thanh_Xuan_Company/.agents/rules/AGENTS.md).
 
 ---
@@ -88,7 +88,7 @@ Kết nối database: `moving_express` (`MOVING_CONNECTION`). Tuyến API tiền
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Khảo sát Báo giá Chuyển nhà** | `/api/v1/moving/quotes`<br>`/api/v1/moving/quotes/estimate`<br>`/api/v1/moving/quotes/:id` | `QuotesController`<br>[quotes.controller.ts](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/moving/quotes/quotes.controller.ts) | `QuotesService`<br>Engine: `moving-pricing.ts` | `MovingQuoteRepository`<br>[moving-quote.repository.ts](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/moving/quotes/repositories/moving-quote.repository.ts) | [moving-quote.schema.ts](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/moving/quotes/schemas/moving-quote.schema.ts) | `CreateMovingQuoteDto`<br>`EstimateQuoteDto`<br>`UpdateMovingQuoteDto` |
 | **Gói Dịch vụ & Cước Xe Tải** | `/api/v1/moving/services`<br>`/api/v1/moving/services/:id` | `MovingServicesController`<br>[moving-services.controller.ts](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/moving/services/moving-services.controller.ts) | `MovingServicesService` | `MovingServiceRepository`<br>[moving-service.repository.ts](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/moving/services/repositories/moving-service.repository.ts) | [moving-service.schema.ts](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/moving/services/schemas/moving-service.schema.ts) | `CreateMovingServiceDto`<br>`UpdateMovingServiceDto` |
-| **Cẩm nang & Bài viết Dọn nhà** | `/api/v1/moving/articles`<br>`/api/v1/moving/articles/:slug` | `MovingArticlesController`<br>[moving-articles.controller.ts](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/moving/articles/moving-articles.controller.ts) | `MovingArticlesService` | `MovingArticleRepository`<br>[moving-article.repository.ts](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/moving/articles/repositories/moving-article.repository.ts) | [moving-article.schema.ts](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/moving/articles/schemas/moving-article.schema.ts) | `CreateMovingArticleDto`<br>`UpdateMovingArticleDto` |
+| **Cẩm nang & Bài viết Dọn nhà** | `/api/v1/moving/articles`<br>`/api/v1/moving/articles/admin/all`<br>`/api/v1/moving/articles/detail/:id`<br>`/api/v1/moving/articles/:slug` | `MovingArticlesController`<br>[moving-articles.controller.ts](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/moving/articles/moving-articles.controller.ts) | `MovingArticlesService` | `MovingArticleRepository`<br>[moving-article.repository.ts](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/moving/articles/repositories/moving-article.repository.ts) | [moving-article.schema.ts](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/moving/articles/schemas/moving-article.schema.ts) | `CreateMovingArticleDto`<br>`UpdateMovingArticleDto` |
 
 ---
 
@@ -103,7 +103,7 @@ Kết nối database hạ tầng: `core_express` (`CORE_CONNECTION`) và các mo
 | **Media & File Storage** | `core_express` | [`MediaModule`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/core/media/media.module.ts)<br>[`MediaFileRepository`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/core/media/repositories/media-file.repository.ts) | Quản lý tải lên Cloudinary, tạo URL có chữ ký bảo mật, nén ảnh đại diện WebP. Schema: [`media-file.schema.ts`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/core/media/schemas/media-file.schema.ts). |
 | **Idempotency Key Tránh Trùng Lặp** | `core_express` | [`IdempotencyModule`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/core/idempotency/idempotency.module.ts)<br>[`IdempotencyInterceptor`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/common/interceptors/idempotency.interceptor.ts) | Chặn giao dịch trùng lặp khi tài xế bấm nút nhiều lần trong tầng hầm mất sóng mạng. Schema: [`idempotency-key.schema.ts`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/core/idempotency/schemas/idempotency-key.schema.ts). |
 | **In-App Notifications** | `core_express` | [`NotificationsModule`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/core/notifications/notifications.module.ts)<br>[`NotificationRepository`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/core/notifications/repositories/notification.repository.ts) | Bắn thông báo nội bộ thời gian thực khi có phiếu mới, đơn xin nghỉ hoặc duyệt ca. Schema: [`notification.schema.ts`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/core/notifications/schemas/notification.schema.ts). |
-| **AI Assistant (Gemini/OpenAI)** | Toàn hệ thống | [`AiModule`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/core/ai/ai.module.ts)<br>[`AiController`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/core/ai/ai.controller.ts) | Tích hợp AI hỗ trợ gợi ý viết bài SEO cẩm nang giặt là, phân tích lộ trình dọn nhà. Stateless Service được bảo vệ qua RolesGuard (Admin). |
+| **AI Assistant (Gemini/OpenAI/OpenRouter)** | Toàn hệ thống (`/ai/*`, `/api/ai/*`) | [`AiModule`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/core/ai/ai.module.ts)<br>[`AiController`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/modules/core/ai/ai.controller.ts) | Tích hợp AI hỗ trợ gợi ý dàn ý & sinh bài viết SEO (`@Controller(['ai', 'api/ai'])`, nhận custom API key qua header `x-ai-api-key`). Stateless Service được bảo vệ qua `RolesGuard`. |
 | **Guards Xác thực & Phân quyền** | Toàn bộ Endpoints | `InternalJwtGuard`<br>`InternalRolesGuard`<br>`PartnerScopeGuard` | Phân lập token khách hàng vs nội bộ (`aud: 'internal'`), kiểm soát 8 vai trò RBAC và cô lập dữ liệu theo từng đối tác B2B. |
 | **Bảo Mật Tài Chính Đa Tầng** | Tuyến Payroll & Báo cáo | [`PayFieldFilterInterceptor`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/common/interceptors/pay-field-filter.interceptor.ts) | Tự động bóc tách loại bỏ các trường tiền lương, đơn giá thợ khi tài khoản gọi thiếu quyền `pay.view`. |
 | **Chuẩn Hóa Múi Giờ Việt Nam** | Toàn hệ thống | [`time.util.ts`](file:///d:/PROJECT/Website_Thanh_Xuan_Company/be-nestjs-thanhxuan/src/common/utils/time.util.ts) | Các hàm tính toán `startOfDayVN`, `endOfDayVN`, `getDatePrefixVN` chuẩn `Asia/Ho_Chi_Minh` (GMT+7), cấm dùng `setHours(0,0,0,0)`. |
@@ -170,10 +170,10 @@ Kiến trúc: React Router v7, Vite SPA, TailwindCSS, Mobile-First PWA, Flat Col
 
 ---
 
-### 2.2. Phân Hệ Web Giặt Là & CMS (`fe-nextjs-thanhxuan-laundry`)
+### 2.2. Phân Hệ Web Giặt Là Công Khai (`fe-nextjs-thanhxuan-laundry`)
 
 Thư mục mã nguồn: `fe-nextjs-thanhxuan-laundry/src/` | Port dev: `3000` | Chi tiết tại [srs_sdd_fe_laundry.md](file:///d:/PROJECT/Website_Thanh_Xuan_Company/.agents/docs/srs_sdd/srs_sdd_fe_laundry.md)  
-Kiến trúc: Next.js App Router, Server Components mặc định cho SEO (`(public)`), Quản trị CMS (`(admin)/admin`), Feature-based Flat Colocation.
+Kiến trúc: Next.js App Router, Server Components mặc định cho SEO (`(public)`), Feature-based Flat Colocation. *(Từ Plan 74, phân hệ `/admin` cũ được cô lập vào `_archive_admin/` ngoài `src/` và toàn bộ `/admin*`, `quantri.*` được `src/middleware.ts` redirect sang `fe-react-thanhxuan-admin`)*
 
 #### 2.2.1. Ma Trận Tuyến Đường URL & Màn Hình
 
@@ -183,35 +183,22 @@ Kiến trúc: Next.js App Router, Server Components mặc định cho SEO (`(pub
 | `/vesinh`<br>(Subdomain: `vesinh.*`) | RSC (SEO) | `src/app/(public)/vesinh/page.tsx` | `VesinhHomePage.tsx`<br>`src/features/public/vesinh/` | `VesinhHeroSectionComponent`, `VesinhIntroSectionComponent`, `VesinhServicesGridComponent`, `VesinhProcessSectionComponent`, `VesinhWhyChooseUsComponent`, `VesinhFaqSectionComponent`, `VesinhPreFooterCtaComponent` |
 | `/dich-vu/[...slug]` | RSC (SEO) | `src/app/(public)/dich-vu/[...slug]/page.tsx` | `ServiceDetailPage.tsx`<br>`src/features/public/services/components/` | `ServiceArticleDetailView`, `ServiceCategoryListView`, `PromoBanner`, `WorkProcess`, `public-services.service.ts` |
 | `/gioi-thieu/[...slug]` | RSC (SEO) | `src/app/(public)/gioi-thieu/[...slug]/page.tsx` | `src/features/public/about/components/` | `AboutArticleDetailView`, `AboutCategoryListView`, `public-services.service.ts` |
-| `/tin-tuc/[...slug]` | RSC (SEO) | `src/app/(public)/tin-tuc/[...slug]/page.tsx` | `src/features/public/articles/components/` | `NewsArticleDetailView`, `NewsCategoryListView`, `public-articles.service.ts` |
-| `/tin-tuc` | RSC | `src/app/(public)/tin-tuc/page.tsx` | `ArticleListPage.tsx`<br>`src/features/public/articles/` | `ArticleListComponent`, `ArticleSortFilterComponent` |
+| `/tin-tuc/[...slug]` | RSC (SEO) | `src/app/(public)/tin-tuc/[...slug]/page.tsx` | `src/features/public/articles/components/` | `NewsArticleDetailView`, `NewsCategoryListView`, `public-articles.service.ts`, `public-articles.types.ts` (`IArticle`) |
+| `/tin-tuc` | RSC | `src/app/(public)/tin-tuc/page.tsx` | `ArticleListPage.tsx`<br>`src/features/public/articles/` | `ArticleListComponent`, `ArticleSortFilterComponent`, `public-articles.types.ts` |
 | `/lien-he` | Client Form | `src/app/(public)/lien-he/page.tsx` | `ContactPage.tsx`<br>`src/features/public/contacts/` | `public-contacts.service.ts`, `public-contacts.action.ts` |
 | `/offline` | Client / PWA | `src/app/offline/page.tsx` | `OfflinePage` màn hình ngoại tuyến khi mất mạng Internet (Wifi/4G), nút tải lại và gọi hotline khẩn cấp | Fallback tự động bởi Service Worker |
 | `/manifest.webmanifest` | Metadata Route | `src/app/manifest.ts` | Web App Manifest PWA chuẩn hóa (192, 512, maskable icons, shortcuts B2B) | Native Next.js 16 MetadataRoute |
-| `/api/manifest/admin`<br>(Subdomain: `quantri.*`) | Route Handler | `src/app/api/manifest/admin/route.ts` | Web App Manifest PWA độc lập cho Quản trị CMS ("Quản trị Thanh Xuân", short_name: "Quản trị Thanh Xuân", start_url: "/") | JSON Manifest Route |
-| `/admin/login` | Client / Auth | `src/app/(admin)/admin/login/page.tsx` | `LoginFormComponent.tsx`<br>`src/features/admin/auth/` | `admin-auth.service.ts` (quản lý phiên qua httpOnly cookies) |
-| `/admin/dashboard` | Client / CMS | `src/app/(admin)/admin/dashboard/page.tsx` | `DashboardPage.tsx`<br>`src/features/admin/dashboard/` | `admin-dashboard.service.ts` |
-| `/admin/articles` | Client / CMS | `src/app/(admin)/admin/articles/page.tsx` | `ArticleManagerPage.tsx`<br>`src/features/admin/articles/` | Modals: `ArticleEditorModal`, `ArticleTrashModal`<br>Components: `ArticleManagerTableComponent`, `ArticleManagerToolbarComponent`<br>Editor: `RichTextEditorComponent`<br>Hooks: `useAdminArticles` |
-| `/admin/categories` | Client / CMS | `src/app/(admin)/admin/categories/page.tsx` | `CategoryManagerPage.tsx`<br>`src/features/admin/categories/` | Modals: `CategoryEditorModal`<br>Hooks: `useAdminCategories` |
-| `/admin/contacts` | Client / CRM | `src/app/(admin)/admin/contacts/page.tsx` | `ContactManagerPage.tsx`<br>`src/features/admin/contacts/` | Modals: `ContactTrashModal`<br>Components: `ContactManagerTableComponent`, `ContactManagerToolbarComponent`<br>Hooks: `useAdminContacts` |
-| `/admin/crm` | Client / CRM | `src/app/(admin)/admin/crm/page.tsx` | `CrmManagerPage.tsx`<br>`src/features/admin/crm/` | Components: `CrmManagerTableComponent`, `CrmManagerToolbarComponent`<br>Hooks: `useAdminCrm` |
-| `/admin/orders` | Client / CMS | `src/app/(admin)/admin/orders/page.tsx` | `OrdersManagerPage.tsx`<br>`src/features/admin/orders/` | Modals: `OrdersManagerModal`<br>Components: `OrdersManagerTableComponent`<br>Hooks: `useAdminOrders` |
-| `/admin/email-marketing` | Client / CMS | `src/app/(admin)/admin/email-marketing/page.tsx` | `EmailMarketingPage.tsx`<br>`src/features/admin/email-marketing/` | Modals: `EmailCampaignModal`, `EmailTemplateModal`<br>Hooks: `useAdminEmailMarketing` |
-| `/admin/zalo-marketing` | Client / CMS | `src/app/(admin)/admin/zalo-marketing/page.tsx` | `ZaloMarketingPage.tsx`<br>`src/features/admin/zalo/` | Modals: `ZaloCampaignModal`, `ZaloSequenceModal`<br>`admin-zalo.service.ts` |
-| `/admin/accounts` | Client / CMS | `src/app/(admin)/admin/accounts/page.tsx` | `AccountManagerPage.tsx`<br>`src/features/admin/users/` | Modals: `AccountEditorModal`<br>Hooks: `useAdminUsers` |
-| `/admin/settings/**` | Client / CMS | `src/app/(admin)/admin/settings/**/page.tsx` | `SettingsPage.tsx`<br>`src/features/admin/settings/` | Components: `SettingEditorAboutComponent`, `SettingEditorContactComponent`, `SettingEditorFooterComponent`, `SettingEditorHomeComponent`, `SettingEditorServiceComponent`, `SettingEditorVesinhComponent`<br>Sections: `VesinhHeroFormSection`, `VesinhWhyChooseUsFormSection`, `VesinhFaqFormSection`<br>Hooks: `useAdminSettings`, `useAdminSettingsVesinhHandlers` |
+| `/admin`, `/admin/*`<br>(Subdomain: `quantri.*`) | Middleware Redirect (307) | `src/middleware.ts` | Điều hướng sang cổng quản trị tập trung `NEXT_PUBLIC_ADMIN_URL` (`https://quantri.thanhxuanlaundry.com`) kèm map route tương ứng (`/articles/new`, `/articles/edit/:id`, `/users`, `/settings?tab=...`) | Mã nguồn cũ lưu đối chiếu tại `_archive_admin/` (exclude khỏi `tsconfig.json` & `eslint.config.mjs`) |
 
 #### 2.2.2. Thành Phần Hạ Tầng & Tiện Ích Dùng Chung Của Phân Hệ Giặt Là (`fe-nextjs-thanhxuan-laundry/src/`)
 
 | Tiện Ích Phân Hệ Giặt Là | Vị Trí File | Chi Tiết Kỹ Thuật |
 | :--- | :--- | :--- |
-| **Admin Layout Shell** | `src/components/layout/admin/` | `AdminShellComponent.tsx`, `AdminSidebarComponent.tsx`, `AdminHeaderComponent.tsx` (Bố cục CMS quản trị có responsive sidebar). |
-| **Public Layout Shell** | `src/components/layout/public/` | `PublicHeaderComponent.tsx`, `PublicFooterComponent.tsx`, `DraggableFloatingContactComponent.tsx` (Zalo/Hotline widget nổi kéo thả). |
-| **Soạn Thảo WYSIWYG & Canva Styler** | `src/components/ui/rich-text-editor/` | `RichTextEditorComponent.tsx`, `RichTextToolbarComponent.tsx`, `RichTextFormattingButtons.tsx`, `RichTextAlignHeadingsButtons.tsx` (Soạn thảo chuẩn SEO, 10+ Google Fonts tiếng Việt, Canva Color Swatches, Line/Letter Spacing, Callout Cards & SEO CTA Button Builder). |
+| **Public Layout Shell** | `src/components/layout/public/` | `PublicHeaderComponent.tsx`, `HeaderClientWrapperComponent.tsx`, `header/headerMenuConfig.ts` (3 nhóm Mega Menu Rentokil & `resolveMegaMenuHref` chống 404), `header/PublicMainNavBarComponent.tsx`, `header/PublicSubMenuComponent.tsx`, `header/PublicTopBarComponent.tsx`, `PublicFooterComponent.tsx`, `DraggableFloatingContactComponent.tsx` (Zalo/Hotline widget nổi kéo thả). |
 | **PWA & Web Manifest SEO** | `src/app/manifest.ts`<br>`public/icons/` | Web App Manifest chuẩn W3C phục vụ hiển thị Logo/Favicon thương hiệu trên Google SERP. Gỡ bỏ popup cài đặt trên web khách để tối ưu Core Web Vitals và tỷ lệ chuyển đổi. |
 | **Cinematic Living Motion (Plan 68)** | `src/components/common/motion/`<br>- `InfiniteProductionMarqueeComponent.tsx`<br>- `AnimatedCounterComponent.tsx`<br>- `FloatingCleanParticlesComponent.tsx`<br>- `HeroVideoModalComponent.tsx`<br>`src/features/public/home/components/`<br>- `AutomatedConveyorWorkflowComponent.tsx` | Hệ thống chuyển động điện ảnh 60 FPS: Ken Burns Slow-Motion 25s, dải băng chuyền công suất 5+ tấn/ngày trôi vô tận 24/7, vi hạt bọt khí nano, bộ đếm số nhảy động và dây chuyền 5 bước có tia laser chạy dọc. |
-| **Self-Hosted Font & Core Web Vitals** | `src/app/layout.tsx`<br>`src/app/globals.css` | Tích hợp `next/font/google` nạp `Be_Vietnam_Pro`, xóa bỏ 100% `@import` ngoài, đưa FCP < 0.8s, CLS = 0. Cấu hình ISR (`revalidate = 3600`) cho toàn bộ trang công khai. |
-| **Subdomain Rewrite, Phiên & Proxy Upload** | `src/middleware.ts`<br>`src/app/api/upload/route.ts` | Next.js Middleware rewrite subdomain `vesinh.thanhxuanlaundry.com` sang `/vesinh`, subdomain `quantri.thanhxuanlaundry.com` sang `/admin` & manifest riêng; kiểm tra httpOnly cookie `admin_access_token` cho `/admin/*`; Route handler proxy tải lên Cloudinary có xác thực token. |
+| **Self-Hosted Font & Core Web Vitals** | `src/app/layout.tsx`<br>`src/app/globals.css` | Tích hợp `next/font/google` nạp `Be_Vietnam_Pro` & `Barlow_Condensed`, xóa bỏ 100% `@import` ngoài, đưa FCP < 0.8s, CLS = 0. Cấu hình ISR (`revalidate = 3600`) cho toàn bộ trang công khai. |
+| **Subdomain Rewrite & Redirect Admin** | `src/middleware.ts` | Next.js Middleware rewrite subdomain `vesinh.thanhxuanlaundry.com` sang `/vesinh`; redirect toàn bộ `/admin*` và hostname `quantri.*` sang `NEXT_PUBLIC_ADMIN_URL` (`https://quantri.thanhxuanlaundry.com`). |
 | **Native Mobile Back Handler** | `src/components/ui/dialog.tsx` | Tích hợp cơ chế History Popstate tự động đóng Dialog/Modal khi người dùng bấm nút Back điện thoại hoặc vuốt cạnh màn hình di động. |
 
 ---
@@ -250,21 +237,29 @@ Kiến trúc: Next.js 16 App Router, React 19, TailwindCSS. Mô hình Asset-Ligh
 
 ### 2.4. Phân Hệ Cổng Quản Trị Đa Thương Hiệu (`fe-react-thanhxuan-admin`)
 
-Phân hệ quản trị tập trung (React SPA + Vite, Port 3003) phục vụ cả 2 tên miền `quantri.thanhxuanlaundry.com` và `quantri.chuyennhatietkiem.vn`:
+Phân hệ quản trị tập trung duy nhất (React SPA + Vite, Port 3003) phục vụ cả 2 tên miền `quantri.thanhxuanlaundry.com` và `quantri.chuyennhatietkiem.vn` (chi tiết tại [srs_sdd_fe_admin.md](file:///d:/PROJECT/Website_Thanh_Xuan_Company/.agents/docs/srs_sdd/srs_sdd_fe_admin.md)):
 
 | Tuyến URL | Màn Hình / Page Component | Hook / Service Liên Quan | Chức Năng Nghiệp Vụ & Quyền Hạn |
 | :--- | :--- | :--- | :--- |
 | `/login` | `LoginPage.tsx` | `useAuth`, `TenantContext` | Đăng nhập tài khoản quản trị, hỗ trợ đổi thương hiệu trước khi đăng nhập. |
-| `/dashboard` | `DashboardPage.tsx` | `apiClient` (`/dashboard/overview`) | Thống kê số lượng bài viết, đơn hàng, khách hàng CRM theo tenant đang chọn. |
-| `/articles` | `ArticlesListPage.tsx` | `useArticles`, `useCategories` | Danh sách bài viết SEO, lọc theo chuyên mục và tìm kiếm tiêu đề. |
-| `/articles/new` | `ArticleEditorPage.tsx` | `articlesService` | Soạn bài viết blog mới, tải ảnh Cloudinary, cấu hình thẻ SEO metadata. |
-| `/articles/edit/:id` | `ArticleEditorPage.tsx` | `articlesService` | Chỉnh sửa nội dung bài viết hiện có. |
-| `/categories` | `CategoriesListPage.tsx` | `useCategories`, `CategoryModal` | Quản lý cây chuyên mục bài viết & dịch vụ phân theo tenant. |
-| `/contacts` | `ContactsListPage.tsx` | `useContacts` | Tiếp nhận và xử lý trạng thái yêu cầu tư vấn (NEW, PROCESSING, RESOLVED). |
-| `/crm` | `CrmListPage.tsx` | TanStack Query (`/crm/customers`) | Hồ sơ khách hàng, số điện thoại, tổng chi tiêu dịch vụ. |
-| `/orders` | `OrdersListPage.tsx` | TanStack Query (`/orders` & `/moving/orders`) | Đơn giặt là (Laundry) hoặc Đơn đặt lịch / Báo giá xe tải (Moving). |
-| `/settings` | `GeneralSettingsPage.tsx` | `settingsService` (`/settings`) | Cài đặt hotline, banner, header, footer và mạng xã hội theo từng tenant. |
-| `/users` | `UsersListPage.tsx` | `usersService`, `UserModal` | Quản lý tài khoản quản trị viên và phân quyền vai trò (ADMIN, MANAGER, OPERATOR). |
+| `/dashboard` | `DashboardPage.tsx` | `apiClient` (`/dashboard/stats`) | Thống kê số lượng bài viết, danh mục, yêu cầu chờ xử lý và bảng Liên hệ mới nhất. |
+| `/articles` | `ArticleManagerPage.tsx` | `useAdminArticles`, `articlesService`, `ArticleTrashModal` | Danh sách bài viết đa tenant (`laundry` & `moving`), lọc theo danh mục `/categories/tree` (3 loại `SERVICE`, `POST`, `ABOUT`), trạng thái, sắp xếp, thùng rác. |
+| `/articles/new` | `ArticleEditorPage.tsx` | `ArticleEditorModal`, `RichTextEditorComponent`, `useArticleAiAssistant`, `articlesService`, `uploadImageFile` | Soạn bài viết mới với Tiptap Rich Text Editor, SEO Meta & SERP Preview, Trợ lý AI (`/ai/models`, `/ai/outline`, `/ai/generate-content` + header `x-ai-api-key`), Auto-save và upload ảnh `/upload/image`. |
+| `/articles/edit/:id` | `ArticleEditorPage.tsx` | `ArticleEditorModal`, `articlesService` (`/articles/detail/:id` & `/v1/moving/articles/detail/:id`) | Chỉnh sửa nội dung bài viết hiện có theo tenant đang chọn. |
+| `/categories` | `CategoryManagerPage.tsx` | `useAdminCategories`, `CategoryModal` | Quản lý cây chuyên mục bài viết & dịch vụ phân theo tenant. |
+| `/contacts` | `ContactManagerPage.tsx` | `useAdminContacts`, `ContactTrashModal` | Tiếp nhận, lọc, xuất Excel, cập nhật trạng thái (`PATCH /contacts/:id/status`), thùng rác (`bulk-trash`, `bulk-restore`, `bulk-delete`). |
+| `/crm` | `CrmManagerPage.tsx` | `apiClient` (`/crm/customers`) | Hồ sơ khách hàng, số điện thoại, tổng chi tiêu dịch vụ. |
+| `/orders` | `OrdersManagerPage.tsx` | `apiClient` (`/orders` & `/v1/moving/quotes`) | Đơn giặt là (Laundry) hoặc Đơn đặt lịch / Báo giá xe tải (Moving). |
+| `/zalo-marketing` | `ZaloMarketingPage.tsx` | `admin-zalo.service.ts` | Quản lý chiến dịch và sequence Zalo OA. |
+| `/email-marketing` | `EmailMarketingPage.tsx` | `admin-email.service.ts` | Quản lý chiến dịch và mẫu Email Marketing. |
+| `/settings` | `SettingsPage.tsx` | `useAdminSettings`, `uploadImageFile` | Cài đặt Header, Footer, Trang chủ, Vệ sinh, Dịch vụ, Giới thiệu, Liên hệ, Zalo OA; 10 form upload dùng `uploadImageFile` (`/upload/image`). |
+| `/users` | `AccountManagerPage.tsx` | `AccountEditorModal`, `apiClient` (`/users`) | Quản lý tài khoản quản trị (`admin`/`staff`), bật/tắt nhận email, bỏ qua `password` rỗng khi cập nhật. |
+
+- **Hạ tầng điều hướng & Upload (`fe-react-thanhxuan-admin/src/`):**
+  - `src/components/layout/Header.tsx`: Nút Đăng xuất nhanh (`LogOut`) cạnh cụm avatar/thông báo, điều hướng về `/login`.
+  - `src/components/layout/Sidebar.tsx` & `src/app/TenantContext.tsx`: Logo `TX` và tên thương hiệu dẫn thẳng sang trang khách (`config.publicUrl`: `VITE_LAUNDRY_PUBLIC_URL` / `VITE_MOVING_PUBLIC_URL`, mở tab mới).
+  - `src/services/upload.service.ts`: Helper `uploadImageFile(file)` upload trực tiếp tới Backend `POST /upload/image` qua `apiClient` (Bearer token + `x-tenant-id`).
+  - `src/components/ui/rich-text-editor/`: Bộ Tiptap Editor (`RichTextEditorComponent`, `RichTextToolbarComponent`, `RichTextFormattingButtons`, `RichTextColorPickers`, `RichTextAlignHeadingsButtons`, `MediaInsertModal`, `rich-text-extensions`).
 
 ---
 
