@@ -59,3 +59,43 @@ Plan 73 đã hoàn thành cấu trúc dữ liệu, cấu hình Mega Menu kiểu 
 
 - **Verdict:** **Request changes** (do còn **2 Major**: R1 tràn layout ngang ở `md`/`lg` và R2 thiếu hỗ trợ bàn phím/`touch` mở Mega Menu).
 - **Bước tiếp theo:** Chạy `/act` để xử lý các finding `R1`, `R2` (và dọn luôn `R3`–`R5`), sau đó chạy kiểm thử Playwright thực tế ở `768px`, `1024px`, `1280px` và `375px` để xác nhận không tràn layout trước khi review Round 2.
+
+---
+
+## Round 2 - 2026-12-08
+
+> Reviewed: 2026-12-08 | Base: `4830ba2` (`fe-nextjs-thanhxuan-laundry`), `e1e6241` (Docs) | Verdict: Approve
+
+### 1. Trạng thái các Finding từ Round 1
+
+| ID | Mức độ | Trạng thái | Đối chiếu khắc phục |
+| :--- | :---: | :---: | :--- |
+| R1 | Major | Đã xử lý | `PublicMainNavBarComponent.tsx:58-77,120,135-173,207-233` đổi logo sang `text-2xl xl:text-3xl`, ẩn ô search dài ở `md` (`hidden lg:flex`) thay bằng nút icon toggle drawer tìm kiếm (`flex lg:hidden w-9 h-9`), đồng thời thu gọn khoảng cách và kích thước `lg` (`lg:gap-3`, `lg:px-2`, `lg:text-[13px]`, `lg:w-40`) giúp 3 tab nằm gọn 1 hàng ở `md` (`768px`) và `lg` (`1024px`). (Lưu ý: mới kiểm chứng bằng tính toán layout & `next build`, chưa chạy đo bounding-box trên Chromium do máy chủ chưa có binary Chromium). |
+| R2 | Major | Đã xử lý | `PublicMainNavBarComponent.tsx:36,86-119` dùng `onPointerEnter` (bỏ qua `e.pointerType === "touch"`), `onPointerDown` + `lastPointerTypeRef`, `onFocus` mở Mega Menu cho bàn phím, `onKeyDown` reset `lastPointerTypeRef` khi nhấn `Tab`/`Enter`, `onClick` chạm lần 1 mở Mega Menu trên `touch`, và bổ sung `aria-haspopup="true"` / `aria-expanded={isOpen}`; `HeaderClientWrapperComponent.tsx:98-102` thêm `onBlur` đóng Mega Menu khi focus rời `<header>`. |
+| R3 | Minor | Đã xử lý | `HeaderClientWrapperComponent.tsx:96` đã bỏ class `relative` thừa trên `<header>`, chỉ giữ `sticky top-0 z-50 transition-all`. |
+| R4 | Minor | Đã xử lý | `HeaderClientWrapperComponent.tsx:15-25,126`, `PublicMainNavBarComponent.tsx:10-16` và `PublicMobileBottomNavComponent.tsx:9-54` đã xóa `logoText2`, `MobileBottomNavProps`, `currentMenu`, `setActiveParentCategory={() => {}}` và `handleLinkClick` dư thừa. |
+| R5 | Minor | Đã xử lý | `PublicSubMenuComponent.tsx:54-55,95` chuyển nhóm `about` sang `grid-cols-3 lg:grid-cols-6` kèm rule xử lý viền hàng 2 tại `md` (`[&>*:nth-child(4)]:border-l-0`, `border-t`) và `min-h-[120px] lg:min-h-[144px]`. |
+
+### 2. Phát hiện mới (Round 2)
+
+| ID | Mức độ | Vị trí (path:line) | Vấn đề | Hướng xử lý |
+| :--- | :---: | :--- | :--- | :--- |
+| R6 | Minor | `thanhxuan-laundry/src/components/layout/public/HeaderClientWrapperComponent.tsx:94-103` | Chưa có listener `pointerdown` ngoài `<header>` khi `hoveredMenu !== null`. Trên tablet cảm ứng (như iPadOS không tự focus `<Link>` khi chạm), nếu chạm mở Mega Menu rồi chạm vào vùng nội dung trống ngoài `<header>`, cả `onMouseLeave` lẫn `onBlur` đều có thể không kích hoạt. | Gắn `ref` cho `<header>` và đăng ký `pointerdown` trên `document` khi `hoveredMenu !== null` để đóng Mega Menu nếu `!headerRef.current?.contains(event.target as Node)`. |
+| R7 | Minor | `thanhxuan-laundry/src/components/layout/public/header/PublicMainNavBarComponent.tsx:99-108`, `HeaderClientWrapperComponent.tsx:109-124`, `PublicSubMenuComponent.tsx:95` | (1) Do `<PublicMainNavBarComponent />` đứng trước `<PublicSubMenuComponent />` trong DOM, khi nhấn `Tab` từ tab 1 (`contact`) focus chuyển sang tab 2 (`services`) và `onFocus` ghi đè `hoveredMenu`, nên người dùng chỉ dùng `Tab` chưa vào được các link con của tab 1 & 2; ngoài ra `onKeyDown` reset `lastPointerTypeRef` chỉ gắn trên tab `<Link>` nên chạm tab rồi quay lại `Tab` từ logo thì tab 1 vẫn thấy `"touch"`. (2) Ở `PublicSubMenuComponent.tsx:95`, `hover:border-[#1181c0]` đổi màu cả 4 cạnh viền (gồm đường phân cách dọc `divide-x` và `border-t` hàng 2 ở `md`) thay vì chỉ cạnh đáy. | Có thể bổ sung điều hướng bàn phím (hoặc nút toggle riêng / phím `ArrowDown` chuyển focus vào Mega Menu) và đổi `hover:border-[#1181c0]` thành `hover:border-b-[#1181c0]` ở đợt tinh chỉnh UI sau. |
+
+### 3. Kết quả Verification (Round 2)
+
+| Lệnh | Kết quả | Khớp với báo cáo của Executor? |
+| :--- | :--- | :--- |
+| `pnpm exec tsc --noEmit` (`thanhxuan-laundry`) | Pass (exit 0) | Khớp |
+| `pnpm exec eslint` (5 file header Plan 73) | Pass (exit 0) | Khớp |
+| `pnpm build` (`next build`, `thanhxuan-laundry`) | Pass (exit 0 — compiled, TypeScript pass, 18/18 static pages + dynamic routes) | Khớp |
+| `grep` kiểm tra `any`, `TODO`, `FIXME`, `console.log`, `@ts-ignore` trên 5 file header | Clean (không có vi phạm) | Khớp |
+| Kiểm tra tài liệu 5 trụ cột (commit `e1e6241` & `e2e171b`) | Đã đồng bộ `srs_sdd_fe_laundry.md:236-238`, `CHANGELOG.md:7-14`, `CODEBASE_ATLAS.md:197`, `SRS_SDD.md:230` (`DATABASE_DICTIONARY.md` không cần đổi) | Khớp |
+| `curl -s http://127.0.0.1:3000/` | HTTP 200, vẫn đang chạy bản build cũ trước Plan 73 | Cần restart service port 3000 khi triển khai |
+| Playwright E2E (`768px`, `1024px`, `1280px`, `375px`) | Chưa chạy trong phiên review (máy chủ chưa cài Chromium binary) | Khớp với `plan73.md:211` |
+
+### 4. Verdict & bước tiếp theo (Round 2)
+
+- **Verdict:** **Approve** (0 Blocker, 0 Major, 2 Minor tồn đọng nhẹ `R6`–`R7`).
+- **Bước tiếp theo:** Toàn bộ `R1`–`R5` từ Round 1 đã được xử lý, `tsc --noEmit`, `eslint` (5 file header), `pnpm build` và 5 trụ cột tài liệu đều đạt. Có thể đóng Plan 73 và restart service `fe-nextjs-thanhxuan-laundry` (port 3000) khi triển khai; `R6`–`R7` có thể gộp tinh chỉnh ở đợt bảo trì UI/accessibility sau (hoặc test trực quan thêm trên trình duyệt ở `768px`/`1024px`/`1280px`).

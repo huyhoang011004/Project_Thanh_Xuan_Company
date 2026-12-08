@@ -4,6 +4,14 @@ Tài liệu ghi nhận toàn bộ lịch sử tiến hóa, các giai đoạn nâ
 
 ## 2026-12-08
 
+### Fix (`R6–R7` — Plan 73, `fe-nextjs-thanhxuan-laundry`): Đóng Mega Menu Khi Chạm Ngoài Header & Điều Hướng Bàn Phím `ArrowDown`
+
+- **Nguyên nhân gốc & Thay đổi:**
+  1. **`HeaderClientWrapperComponent.tsx`:** Gắn `headerRef` vào `<header>` và đăng ký listener `pointerdown` trên `document` khi `hoveredMenu !== null` để đóng Mega Menu khi chạm/click vào vùng nội dung ngoài `<header>` trên thiết bị cảm ứng.
+  2. **`PublicMainNavBarComponent.tsx`:** Bổ sung `keydown` listener toàn cục reset `lastPointerTypeRef` khi nhấn `Tab` (tránh kẹt trạng thái `"touch"` trước khi focus vào tab đầu tiên), gắn `aria-controls="public-mega-menu"` và xử lý phím `ArrowDown` trên tab `<Link>` để chuyển focus vào card đầu tiên trong Mega Menu (cho cả tab `contact` và `services`).
+  3. **`PublicSubMenuComponent.tsx`:** Gắn `id="public-mega-menu"` và đổi `hover:border-[#1181c0]` thành `hover:border-b-[#1181c0]` (kèm `focus-visible:border-b-[#1181c0]` và `focus-visible:bg-slate-50`) để chỉ tô viền đáy xanh `#1181c0` khi hover/focus card.
+- **Kiểm chứng:** `pnpm exec tsc --noEmit`, `eslint` trên 3 file vừa sửa và `pnpm build` (`next build`) pass 100%.
+
 ### Fix (`R1–R5` — Plan 73, `fe-nextjs-thanhxuan-laundry`): Tối ưu Responsive Header, Hỗ Trợ Bàn Phím/Cảm Ứng & Dọn Props Dư Thừa
 
 - **Thay đổi đã thực hiện:**
