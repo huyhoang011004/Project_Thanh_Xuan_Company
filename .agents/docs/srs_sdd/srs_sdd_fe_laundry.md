@@ -230,9 +230,12 @@ sequenceDiagram
    - Thay thế `public/logo.jpg`, `public/logo.webp`, `public/icon.svg`, `src/app/icon.svg` và tái tạo bộ PNG icons (`public/icons/*`) theo logo mới `THANH XUÂN` (xanh dương `#1181c0`, dấu `^` chữ `Â` cách điệu lá xanh lá `#2e9e4b`).
 2. **TopBar Nền Trắng Chữ Xanh Navy (`PublicTopBarComponent.tsx`):**
    - Đổi nền từ `bg-slate-800` sang `bg-white` (`border-b border-slate-200`), chữ xanh navy (`text-blue-950`) và cập nhật nội dung marquee mặc định giới thiệu giải pháp vệ sinh công nghiệp và giặt ủi công nghiệp.
-3. **Header Chính Nền Xanh Dương `#1181c0` Chữ Trắng (`PublicMainNavBarComponent.tsx`):**
+3. **Header Chính Nền Xanh Dương `#1181c0` Chữ Trắng & Mega Menu Kiểu Rentokil (`PublicMainNavBarComponent.tsx`, `PublicSubMenuComponent.tsx`, `headerMenuConfig.ts`, `HeaderClientWrapperComponent.tsx`):**
    - Tích hợp font `Barlow_Condensed` (`--font-logo`) trong `src/app/layout.tsx` cho chữ `THANH XUÂN` màu trắng bên trái (bỏ dòng phụ `LAUNDRY & CLEANING`).
    - Đổi nền header chính sang `#1181c0` với chữ và icon trắng; bỏ mục menu `Trang chủ` trên desktop `<nav>` và giữ `<Link href="/">` gắn trực tiếp vào logo bên trái.
+   - **Plan 73 (Mega Menu Rentokil):** Thay 3 tab desktop thành `Liên hệ chúng tôi` (`/lien-he`), `Dịch vụ và giải pháp của Thanh Xuân` (`/dich-vu`), `Giới thiệu Thanh Xuân` (`/gioi-thieu`) kèm gạch chân trắng cạnh đáy khi hover/active (`activeRouteMenu`).
+   - `PublicSubMenuComponent.tsx` bung overlay nền trắng (`top-full shadow-xl`) chỉ khi hover (`hoveredMenu`), tự đóng khi rời chuột / `Escape` / chuyển trang, hiển thị card ngang 3/4/6 ô với icon line-art Lucide (`strokeWidth={1.35}`), đường phân cách dọc và hover indicator `#1181c0`.
+   - Hàm `resolveMegaMenuHref` trong `headerMenuConfig.ts` kiểm tra đệ quy cây danh mục `SERVICE`/`POST`/`ABOUT` từ API, trỏ vào `/dich-vu/<slug>` hoặc `/gioi-thieu/<slug>` khi `is_active !== false` và tự fallback về trang cha hợp lệ để chống 404.
 
 
 

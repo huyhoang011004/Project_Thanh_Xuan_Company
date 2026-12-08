@@ -11,6 +11,15 @@ Tài liệu ghi nhận toàn bộ lịch sử tiến hóa, các giai đoạn nâ
   - `ArticleManagerPage.tsx` & `ArticleManagerToolbarComponent.tsx`: Truyền prop `isMoving` xuống toolbar để ẩn dropdown lọc danh mục và cụm nút `Thùng rác` / `Dọn dẹp`, đồng thời ẩn `ArticleTrashModal` khi `isMoving` là `true` và thay `any[]` bằng `ICategoryTreeItem[]`.
 - **Kiểm chứng:** `pnpm exec tsc --noEmit` và `pnpm build` (`tsc -b && vite build`) pass 100% trên `fe-react-thanhxuan-admin`.
 
+### Plan 73: Thiết Kế Lại Header & Mega Menu Kiểu Rentokil cho Web Thanh Xuân (`fe-nextjs-thanhxuan-laundry`)
+
+- **Thay đổi đã thực hiện:**
+  1. **Cấu hình & Chống 404 (`header/headerMenuConfig.ts`):** Định nghĩa type-safe `HEADER_MAIN_TABS`, `MEGA_MENU_ITEMS` (3 nhóm `contact` 3 ô, `services` 4 ô, `about` 6 ô) và `resolveMegaMenuHref` kiểm tra đệ quy cây danh mục DB trước khi render link, tự fallback về trang cha nếu slug chưa có hoặc bị ẩn.
+  2. **Quản lý State Header (`HeaderClientWrapperComponent.tsx`):** Tách rõ `hoveredMenu` (mở Mega Menu khi hover, đóng khi rời `<header>`, đổi route hoặc nhấn `Escape`) và `activeRouteMenu` (chỉ gạch chân tab đang đứng, không tự bung che nội dung).
+  3. **Thanh Điều Hướng & Mega Menu (`PublicMainNavBarComponent.tsx`, `PublicSubMenuComponent.tsx`):** Cập nhật 3 tab Rentokil với gạch chân trắng cạnh đáy trên nền `#1181c0`, giữ logo `THANH XUÂN` trắng font condensed + ô search gọn trên 1 hàng từ `md`; Mega Menu overlay nền trắng card ngang với icon Lucide line-art (`strokeWidth={1.35}`), divider dọc và hover indicator `#1181c0`.
+  4. **Seed MongoDB (`laundry_express.categories`):** Chạy seed idempotent 7 danh mục chuẩn (`ben-vung`, `vi-sao-chon-thanh-xuan`, `thong-tin-cong-ty`, `co-hoi-nghe-nghiep`, `giat-say-cong-nghiep`, `giat-dem-sofa-rem`, `cac-dich-vu-bo-sung`).
+- **Kết quả kiểm chứng:** `eslint` trên 4 file header, `tsc --noEmit` và `next build` pass 100%; 7 URL danh mục trả về HTTP 200.
+
 ### Plan 74: Đồng Bộ & Hoàn Thiện Cổng Quản Trị `fe-react-thanhxuan-admin` và Ngưng Sử Dụng `/admin` tại `fe-nextjs-thanhxuan-laundry`
 
 - **Track A (`fe-react-thanhxuan-admin`):**
