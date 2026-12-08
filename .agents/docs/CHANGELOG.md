@@ -2,6 +2,17 @@
 
 Tài liệu ghi nhận toàn bộ lịch sử tiến hóa, các giai đoạn nâng cấp, bugfix và triển khai tính năng của Hệ sinh thái Công ty Thanh Xuân qua từng Plan.
 
+## 2026-12-08
+
+### Plan 72: Cập Nhật Logo Web, TopBar Nền Trắng Chữ Navy & Header Nền Xanh Dương `#1181c0` (`fe-nextjs-thanhxuan-laundry`)
+
+- **Thay đổi đã thực hiện:**
+  1. **Logo Web & PWA Icons:** Cập nhật `public/logo.jpg`, `public/logo.webp`, `public/icon.svg`, `src/app/icon.svg` và tái tạo toàn bộ `public/icons/*` (`favicon-16x16.png`, `favicon-32x32.png`, `apple-touch-icon.png`, `icon-192x192.png`, `icon-512x512.png`, maskable icons) theo logo mới `THANH XUÂN` (`500x500`, xanh dương `#1181c0`).
+  2. **TopBar (`PublicTopBarComponent.tsx`):** Đổi nền từ tối (`bg-slate-800`) sang trắng (`bg-white`), chữ xanh navy (`text-blue-950`), và cập nhật `marqueeText` mặc định thành *"Chào mừng đến với Thanh Xuân - Chuyên cung cấp các giải pháp vệ sinh công nghiệp và dịch vụ giặt ủi công nghiệp cho các nhà hàng, khách sạn, trường học. spa..."*.
+  3. **Header chính (`PublicMainNavBarComponent.tsx`, `layout.tsx`, `ThemeToggleComponent.tsx`):** Khai báo font `Barlow_Condensed` (`--font-logo`), đổi nền header sang `#1181c0` với toàn bộ chữ/icon màu trắng, hiển thị logo `THANH XUÂN` màu trắng font condensed (bỏ `LAUNDRY & CLEANING`), bỏ mục menu `Trang chủ` trên desktop `<nav>` và giữ link `/` gắn vào logo bên trái.
+- **Kết quả kiểm chứng:**
+  - `eslint` trên các file chỉnh sửa (0 lỗi mới), `tsc --noEmit` và `next build` pass 100%.
+
 ## 2026-11-27
 
 ### UI Tweaks: Tinh Chỉnh Ô Ghi Chú Đếm Đồ Nhà Hàng & Responsive Mobile Modal Nhập Món Ngoài (fe-react-thanhxuan-internal)

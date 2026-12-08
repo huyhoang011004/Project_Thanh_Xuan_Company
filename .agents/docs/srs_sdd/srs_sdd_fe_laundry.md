@@ -262,6 +262,19 @@ sequenceDiagram
    - Sử dụng `requestAnimationFrame` kết hợp `IntersectionObserver` kích hoạt đếm số mượt mà khi cuộn tới các khối năng lực (5+ Tấn/ngày, 500+ Doanh nghiệp, 99.8% Sạch chuẩn, 24/7 Giao nhận). Kích hoạt lại nhịp nhàng mỗi lần lướt qua.
    - Nút xem video xưởng thực tế với hiệu ứng sóng âm (Radar Ripple) mở popup video 4K sắc nét (`HeroVideoModalComponent`).
 
+---
+
+### 2.8. Cập Nhật Nhận Diện Logo Web, TopBar Trắng Navy & Header Xanh Dương `#1181c0` (Plan 72)
+
+1. **Bộ Logo Web & PWA Icons:**
+   - Thay thế `public/logo.jpg`, `public/logo.webp`, `public/icon.svg`, `src/app/icon.svg` và tái tạo bộ PNG icons (`public/icons/*`) theo logo mới `THANH XUÂN` (xanh dương `#1181c0`, dấu `^` chữ `Â` cách điệu lá xanh lá `#2e9e4b`).
+2. **TopBar Nền Trắng Chữ Xanh Navy (`PublicTopBarComponent.tsx`):**
+   - Đổi nền từ `bg-slate-800` sang `bg-white` (`border-b border-slate-200`), chữ xanh navy (`text-blue-950`) và cập nhật nội dung marquee mặc định giới thiệu giải pháp vệ sinh công nghiệp và giặt ủi công nghiệp.
+3. **Header Chính Nền Xanh Dương `#1181c0` Chữ Trắng (`PublicMainNavBarComponent.tsx`):**
+   - Tích hợp font `Barlow_Condensed` (`--font-logo`) trong `src/app/layout.tsx` cho chữ `THANH XUÂN` màu trắng bên trái (bỏ dòng phụ `LAUNDRY & CLEANING`).
+   - Đổi nền header chính sang `#1181c0` với chữ và icon trắng; bỏ mục menu `Trang chủ` trên desktop `<nav>` và giữ `<Link href="/">` gắn trực tiếp vào logo bên trái.
+
+
 
 
 
