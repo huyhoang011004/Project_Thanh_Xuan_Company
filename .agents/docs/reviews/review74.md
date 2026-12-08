@@ -62,3 +62,45 @@ Plan 74 đã triển khai khá đầy đủ cả hai track: khôi phục trình 
 
 - **Verdict:** **Request changes** (1 Blocker, 3 Major, 2 Minor).
 - **Bước tiếp theo:** Chạy `/act` để xử lý `R1` (đồng bộ route `/ai` giữa `AiController` và Nginx proxy), `R2` (gửi `x-ai-api-key` qua header thay vì query param), `R3` (đồng bộ 3 tài liệu `CODEBASE_ATLAS.md`, `srs_sdd_fe_laundry.md`, `srs_sdd_fe_admin.md`), `R4` (đồng bộ luồng tenant `moving` trong `articles`) và các điểm `R5`–`R6`.
+
+---
+
+## Round 2 - 2026-12-08
+
+> Reviewed: 2026-12-08 | Base: `4291341` (`fe-react-thanhxuan-admin`), `5eb898e` (`be-nestjs-thanhxuan`), `6dc9fab` (`fe-nextjs-thanhxuan-laundry`), `46e83c1` (Docs) | Verdict: Approve
+
+### 1. Trạng thái các Finding từ Round 1
+
+| ID | Mức độ | Trạng thái | Đối chiếu khắc phục |
+| :--- | :---: | :---: | :--- |
+| R1 | Blocker | Đã xử lý | `be-nestjs-thanhxuan/src/modules/core/ai/ai.controller.ts:106` đổi thành `@Controller(['ai', 'api/ai'])` tương thích cả Nginx proxy (`/api/` -> `/`) lẫn gọi trực tiếp `/api/ai`; có unit test `PATH_METADATA` tại `ai.controller.spec.ts:33-36`. |
+| R2 | Major | Đã xử lý | `fe-react-thanhxuan-admin/src/services/api.service.ts:4-34` forward `AxiosRequestConfig` (loại `cache`); `ArticleEditorAiAssistantComponent.tsx:56-96` và `useArticleAiAssistant.ts:28-29,47,75` bỏ `apiKey` khỏi query string, gửi qua header `x-ai-api-key` kèm debounce 400ms; `ai.controller.spec.ts:38-45` verify forward header. |
+| R3 | Major | Đã xử lý | Commit `46e83c1` đã đồng bộ `.agents/docs/CODEBASE_ATLAS.md` (v2.3), `.agents/docs/srs_sdd/srs_sdd_fe_laundry.md` (v2.5), `.agents/docs/srs_sdd/srs_sdd_fe_admin.md` (v1.1.0) và `.agents/docs/CHANGELOG.md`. |
+| R4 | Major | Đã xử lý | `be-nestjs-thanhxuan/src/modules/moving/articles/moving-articles.controller.ts:34-38` & `moving-articles.service.ts:31-40` bổ sung `GET detail/:id` (đặt trước `:slug`, validate `Types.ObjectId.isValid`, 3 unit test pass trong `moving-articles.service.spec.ts`). FE `articles.service.ts:20-166`, `useAdminArticles.ts:18-231`, `ArticleEditorPage.tsx:13-99`, `ArticleEditorModal.tsx:36-222`, `ArticleEditorSettingsComponent.tsx:71-122` đã đồng bộ đầy đủ 2 tenant `laundry` và `moving` (`queryKey` có `tenant`, reset modal theo `key`, map DTO moving và ẩn control chỉ dành cho laundry). |
+| R5 | Minor | Đã xử lý | `ArticleEditorModal.tsx:101-107` bổ sung kiểm tra `!formData.content.trim()` trong `handleAutoSave`; đã xóa 3 file dead code (`articles.types.ts`, `ArticlesListPage.tsx`, `useArticles.ts`), thống nhất dùng `admin-articles.types.ts`. |
+| R6 | Minor | Đã xử lý (phần lớn) | Đã tách `RichTextColorPickers.tsx` (212 dòng) khỏi `RichTextFormattingButtons.tsx` (182 dòng), tách `useArticleAiAssistant.ts` (109 dòng) khỏi `ArticleEditorModal.tsx` (248 dòng), thay inline SVG ở `AccountManagerPage.tsx` (291 dòng) và xóa comment `@next/next/no-img-element` (`grep` sạch). Riêng `fe-react-thanhxuan-admin/package.json` vẫn chưa có script `lint` (chấp nhận được ở mức Minor). |
+
+### 2. Phát hiện mới (Round 2)
+
+| ID | Mức độ | Vị trí (path:line) | Vấn đề | Hướng xử lý |
+| :--- | :---: | :--- | :--- | :--- |
+| R7 | Minor | `fe-react-thanhxuan-admin/src/features/articles/components/ArticleManagerToolbarComponent.tsx:70-98,124-130` | Khi `tenant === 'moving'`, toolbar vẫn hiển thị dropdown lọc danh mục (`Tất cả danh mục`) và nút `Thùng rác` dù `moving` không có danh mục và thùng rác riêng (`useAdminArticles.ts:33-40,228-231` trả mảng rỗng và hiện toast thông báo). | Có thể ẩn bộ lọc danh mục và nút `Thùng rác` khi `tenant === 'moving'` ở đợt tinh chỉnh UI sau để giao diện gọn hơn. |
+| R8 | Minor | `fe-react-thanhxuan-admin/package.json:7-11` | Chưa có script `lint` (kế thừa từ R6) và thiếu cấu hình `eslint` cục bộ để chạy `pnpm lint` chuẩn DoD. | Bổ sung `eslint` + script `"lint": "eslint src"` ở task bảo trì cấu hình repo. |
+
+### 3. Kết quả Verification (Round 2)
+
+| Lệnh | Kết quả | Ghi chú |
+| :--- | :--- | :--- |
+| `fe-react-thanhxuan-admin`: `pnpm exec tsc --noEmit` | Pass (exit 0) | Xác minh sau commit `4291341`. |
+| `fe-react-thanhxuan-admin`: `pnpm build` (`tsc -b && vite build`) | Pass (exit 0) | Built in 31.46s, sinh đủ `dist/sw.js` và `dist/manifest.webmanifest`. |
+| `fe-react-thanhxuan-admin`: `pnpm exec eslint src/` | Không chạy được | Package `eslint` chưa cài trong `fe-react-thanhxuan-admin`. |
+| `be-nestjs-thanhxuan`: `pnpm exec tsc --noEmit` | Pass (exit 0) | Xác minh sau commit `5eb898e`. |
+| `be-nestjs-thanhxuan`: `pnpm test -- ai.controller.spec moving-articles.service.spec` | Pass (exit 0) | 2 test suites, 6/6 tests pass. |
+| `be-nestjs-thanhxuan`: `pnpm build` (`nest build`) | Pass (exit 0) | Compile NestJS thành công. |
+| `be-nestjs-thanhxuan`: `pnpm exec eslint <5 files đã sửa>` | Exit 1 (chỉ 2 lỗi sẵn có) | 2 lỗi `@typescript-eslint/require-await` sẵn có tại `ai.controller.ts:115,140` (ngoài dòng sửa của Plan 74); các file `moving-articles.*` không có lỗi mới. |
+| `thanhxuan-laundry`: `pnpm exec tsc --noEmit` | Pass (exit 0) | Giữ nguyên trạng thái đạt từ Round 1 (`6dc9fab`). |
+
+### 4. Verdict & bước tiếp theo (Round 2)
+
+- **Verdict:** **Approve** (0 Blocker, 0 Major, 2 Minor tồn đọng nhẹ `R7`–`R8`).
+- **Bước tiếp theo:** Toàn bộ R1–R6 từ Round 1 đã được khắc phục đầy đủ, build/typecheck/unit test đều pass và 5 trụ cột tài liệu đã đồng bộ. Có thể chốt hoàn tất Plan 74 (và xử lý `R7`–`R8` nếu muốn tinh chỉnh thêm ở lượt bảo trì sau).

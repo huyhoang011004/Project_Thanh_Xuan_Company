@@ -4,6 +4,13 @@ Tài liệu ghi nhận toàn bộ lịch sử tiến hóa, các giai đoạn nâ
 
 ## 2026-12-08
 
+### Fix (`R7` — `fe-react-thanhxuan-admin`): Ẩn bộ lọc danh mục & thùng rác bài viết khi chọn tenant `moving`
+
+- **Nguyên nhân gốc & Thay đổi:**
+  - `useAdminArticles.ts`: Bổ sung `isMoving = tenant === "moving"`, thêm `type?: string` vào `ICategoryTreeItem`, tự động reset `isTrashMode = false`, `categoryFilter = "ALL"` và `statusFilter = "ALL"` (nếu đang ở `"TRASH"`) khi chuyển sang tenant `moving`.
+  - `ArticleManagerPage.tsx` & `ArticleManagerToolbarComponent.tsx`: Truyền prop `isMoving` xuống toolbar để ẩn dropdown lọc danh mục và cụm nút `Thùng rác` / `Dọn dẹp`, đồng thời ẩn `ArticleTrashModal` khi `isMoving` là `true` và thay `any[]` bằng `ICategoryTreeItem[]`.
+- **Kiểm chứng:** `pnpm exec tsc --noEmit` và `pnpm build` (`tsc -b && vite build`) pass 100% trên `fe-react-thanhxuan-admin`.
+
 ### Plan 74: Đồng Bộ & Hoàn Thiện Cổng Quản Trị `fe-react-thanhxuan-admin` và Ngưng Sử Dụng `/admin` tại `fe-nextjs-thanhxuan-laundry`
 
 - **Track A (`fe-react-thanhxuan-admin`):**
