@@ -4,6 +4,18 @@ Tài liệu ghi nhận toàn bộ lịch sử tiến hóa, các giai đoạn nâ
 
 ## 2026-12-08
 
+### Plan 74: Đồng Bộ & Hoàn Thiện Cổng Quản Trị `fe-react-thanhxuan-admin` và Ngưng Sử Dụng `/admin` tại `fe-nextjs-thanhxuan-laundry`
+
+- **Track A (`fe-react-thanhxuan-admin`):**
+  1. **Điều hướng & Auth UX (`TenantContext.tsx`, `Sidebar.tsx`, `Header.tsx`):** Bổ sung `publicUrl` theo tenant (`VITE_LAUNDRY_PUBLIC_URL` / `VITE_MOVING_PUBLIC_URL`), gắn link mở trang khách trên logo/tên thương hiệu ở Sidebar và thêm nút Đăng xuất nhanh ở Header.
+  2. **Upload ảnh qua `apiClient` (`upload.service.ts`):** Tạo `uploadImageFile` gọi `POST /upload/image` qua `apiClient` (đính kèm Bearer token & `x-tenant-id`) thay thế toàn bộ 10 chỗ gọi `fetch("/api/upload")` trong `src/features/settings/components/` và `ArticleEditorSettingsComponent.tsx`.
+  3. **Khôi phục Articles Editor (`@tiptap/*`, `RichTextEditorComponent`, `ArticleEditorPage.tsx`, `ArticleEditorModal.tsx`, `useAdminArticles.ts`):** Cài đặt `@tiptap/*` (`3.35.2`), khôi phục `RichTextEditorComponent`, SEO Meta (`seoMeta`), AI Assistant (`/ai/models`, `/ai/generate-content`), Auto-save, danh mục 3 loại `/categories/tree`, `sortFilter`, `limit: 100`, đồng bộ `GET /articles/detail/:id`, `categoryIds`, và xóa vĩnh viễn/dọn thùng rác qua `DELETE /articles/bulk-delete`.
+  4. **Đồng bộ `contacts`, `users`, `dashboard`:** Sửa xóa vĩnh viễn/dọn thùng rác qua `DELETE /contacts/bulk-delete`, `PATCH /contacts/:id/status`, `PUT /contacts/:id/restore`, `PUT /contacts/bulk-trash`, `PUT /contacts/bulk-restore`; bỏ `password` rỗng khi sửa user và chuẩn hóa role `admin`/`staff` trong `AccountEditorModal.tsx`; đồng bộ `DashboardPage.tsx` với `GET /dashboard/stats` và bảng Liên hệ mới nhất.
+- **Track B (`fe-nextjs-thanhxuan-laundry`):**
+  1. **Tách `IArticle` sang Public:** Tạo `src/features/public/articles/public-articles.types.ts` và cập nhật 7 file public.
+  2. **Archive `/admin` cũ:** Di chuyển `src/app/(admin)`, `src/features/admin`, `src/components/layout/admin`, `ProfileModal.tsx` sang `_archive_admin/`; cập nhật `tsconfig.json` và `eslint.config.mjs` loại trừ `_archive_admin`.
+  3. **Redirect sang cổng quản trị tập trung:** Cập nhật `src/middleware.ts` redirect mọi `/admin*` và `quantri.*` về `NEXT_PUBLIC_ADMIN_URL` (`https://quantri.thanhxuanlaundry.com`) kèm map route tương ứng.
+
 ### Plan 72: Cập Nhật Logo Web, TopBar Nền Trắng Chữ Navy & Header Nền Xanh Dương `#1181c0` (`fe-nextjs-thanhxuan-laundry`)
 
 - **Thay đổi đã thực hiện:**
