@@ -2,6 +2,15 @@
 
 Tài liệu ghi nhận toàn bộ lịch sử tiến hóa, các giai đoạn nâng cấp, bugfix và triển khai tính năng của Hệ sinh thái Công ty Thanh Xuân qua từng Plan.
 
+## 2026-12-09
+
+### UI & Tối ưu (`fe-nextjs-thanhxuan-laundry`): Logo SVG, Hero/Intro/Footer, Trang `/vesinh` & Nén Video Nền
+
+- **Thay đổi đã thực hiện:**
+  1. **Logo & Header (`layout.tsx`, `globals.css`, `PublicMainNavBarComponent.tsx`, `HeaderClientWrapperComponent.tsx`):** Đổi font logo sang `Montserrat`, chuyển chữ `THANH XUÂN` thành SVG 1 dòng nét dày kết hợp dòng `LAUNDRY & CLEANING` xanh lá sáng (`#8ff7b2`), thêm `scroll-padding-top: 5rem` và reset floating header khi chuyển route để không che đầu trang.
+  2. **Hero & Video (`HeroSectionComponent.tsx`, `HeroVideoModalComponent.tsx`, `HeroVideoPlayer.tsx`, `public/videos/`):** Hiển thị popup video qua `createPortal` (`z-[9999]`), điều chỉnh chiều cao Hero theo viewport laptop 15.6" (`calc(100vh - 100px)`), tách `.hero-diagonal-clip` (`80%`) khỏi lớp chữ/nút CTA, khôi phục hiệu ứng zoom thu nhỏ `.animate-kenBurns`, nén `thanhxuan.mp4` từ `10.25 MB` xuống `2.06 MB` (`-movflags +faststart`) và tạo thêm `thanhxuan.webm` (`2.55 MB`).
+  3. **Trang `/vesinh`, Liên hệ, Footer & Hotline (`VesinhHeroSectionComponent.tsx`, `VesinhIntroSectionComponent.tsx`, `VesinhPreFooterCtaComponent.tsx`, `ContactPage.tsx`, `PublicFooterComponent.tsx`, `FooterContactComponent.tsx`):** Đồng bộ bố cục Hero/Intro nền `#1181c0` của `/vesinh` với trang chủ, giữ form liên hệ chuẩn dịch vụ vệ sinh dùng chung danh mục dịch vụ, cập nhật link Google Maps và các dịch vụ nổi bật ở Footer, đồng nhất số hotline fallback `0769 270 676` trên toàn bộ các trang/component.
+
 ## 2026-12-08
 
 ### Fix (`R6–R7` — Plan 73, `fe-nextjs-thanhxuan-laundry`): Đóng Mega Menu Khi Chạm Ngoài Header & Điều Hướng Bàn Phím `ArrowDown`
