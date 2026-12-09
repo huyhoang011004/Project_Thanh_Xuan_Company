@@ -8,7 +8,7 @@ Nguồn quy ước tối thiểu luôn nạp cho mọi agent trong hệ sinh th�
 
 ## 1. Nguyên tắc cốt lõi & An toàn
 
-- **Đồng bộ Git trước khi sửa:** Trước khi sửa code, kiểm tra `git status` (chỉ `git pull` khi bắt đầu chặng làm việc mới hoặc khi user yêu cầu; nếu working tree có thay đổi chưa commit hoặc conflict thì báo user trước, không tự ý ghi đè).
+- **Đồng bộ Git khi chuyển máy / đổi tài khoản:** Khi nhận thấy có sự chuyển máy hoặc khác tài khoản Git/GitHub (ví dụ: chuyển giữa VPS dùng `root` và Windows dùng `huyhoang011004`, hoặc `git log -1 --format="%an"` khác với `git config user.name` hiện tại), **bắt buộc** chạy `git status` và `git fetch` trước khi đọc/sửa code. Nếu working tree sạch và nhánh hiện tại đang tụt sau remote (`behind`), **tự động `git pull`**; nếu có thay đổi chưa commit hoặc conflict thì **dừng lại báo user**, tuyệt đối không tự ý ghi đè.
 - **Dẫn chứng:** Mọi nhận định về code hiện có phải kèm `path:line`. Chưa xác minh được thì nêu rõ.
 - **Nguồn sự thật:** Code là hiện trạng; Plan là ý định thay đổi; 5 trụ cột tài liệu trong `.agents/docs/` (`SRS_SDD.md`, `.agents/docs/srs_sdd/srs_sdd_<app>.md`, `DATABASE_DICTIONARY.md`, `CODEBASE_ATLAS.md`, `CHANGELOG.md`) phản ánh kiến trúc sau khi hoàn tất.
 - **Phân định 2 luồng công việc:**
