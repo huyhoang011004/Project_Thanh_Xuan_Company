@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Cross-platform subagent runner qua Antigravity CLI (`agy`) cho Windows & Linux/VPS.
-// Cho phép chọn model & mức suy luận (hydrogen + --effort low..max, hydrogen-low..xhigh, sonnet, opus), scoped context (--app/--no-skills/--no-verify) và structured output (--json-schema).
+// Cho phép chọn model & mức suy luận (hydrogen + --effort low..max, hydrogen-low..xhigh), scoped context (--app/--no-skills/--no-verify) và structured output (--json-schema).
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
@@ -74,10 +74,6 @@ Gemini Roles (chủ lực — Gemini 4 Hydrogen):
   hydrogen-medium -> gemini-4-hydrogen --effort medium (triển khai module BE/FE theo plan, sửa code vừa)
   hydrogen-high   -> gemini-4-hydrogen --effort high   (phân tích yêu cầu phức tạp, /plan, /review sâu)
   hydrogen-xhigh  -> gemini-4-hydrogen --effort xhigh  (kiến trúc cực khó, concurrency/security audit)
-
-Claude Roles (hạn mức ít - dùng tiết kiệm):
-  sonnet          -> claude-sonnet-4-6                 (backup worker code / fix)
-  opus            -> claude-opus-4-6-thinking          (second-opinion review / kiến trúc trọng yếu)
 
 Modes:
   plan            -> chỉ-đọc, phân tích / lập kế hoạch / review (mặc định; tự bỏ qua Stop hook verify-on-stop)

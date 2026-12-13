@@ -1,71 +1,64 @@
 ---
 trigger: model_decision
-description: Quy tắc điều phối Multi-Agent, Triage, phân tầng Subagent (Gemini/Claude), Scoped Subagent Context, Independent Review Gate và Deployment/Conditional Doc Sync (nạp khi phiên chính điều phối công việc, gọi subagent hoặc review).
+description: Quy tắc điều phối Multi-Agent, Triage, phân tầng Subagent (Gemini), Scoped Subagent Context, Independent Review Gate và Conditional Doc Sync (chỉ Orchestrator/phiên chính nạp khi chia việc, gọi subagent, sync docs hoặc review; worker subagent không cần nạp).
 ---
 
 # Orchestrator & Multi-Agent Rules
 
-Tài liệu dành riêng cho **Orchestrator (phiên chính)** khi phân rã việc, gọi worker subagent và kiểm soát chất lượng trước khi chốt DoD. Worker subagent đơn lẻ **không** cần nạp file này.
+Tài liệu dành riêng cho **Orchestrator (phiên chính)** khi phân rã việc, gọi subagent và kiểm soát chất lượng trước khi chốt DoD. Worker subagent đơn lẻ **không** cần nạp file này.
 
-## 1. Chiến Lược Triage & Leo Thang
+## 1. Triage & Leo Thang
 
 - **Hai chế độ phiên chính:**
-  - *Mặc định khuyến nghị (`Gemini 4 Hydrogen - Medium`):* Cân bằng tốc độ và độ sâu để triage, chia nhỏ việc tách biệt file/app và tự xử lý việc nhỏ (1–2 file).
-  - *Chat nhanh (`Gemini 4 Hydrogen - Low` - Lễ tân):* Chỉ trả lời nhanh và sửa UI nhỏ nhặt. Khi chạm **4 Luật Gác Cổng** (DB schema/collection, $> 5$ file logic hoặc 3–5 file phức tạp/đa app, Auth/Payment/Security/Concurrency, lỗi lặp lại), **bắt buộc** điều phối qua `subagent-run.mjs --role hydrogen-medium|high|xhigh` *(tránh `invoke_subagent(Model="inherit")` vì sẽ bị kẹt ở `Low`)*.
-- *Yêu cầu vừa / rõ phạm vi:* `Medium` tự phân tích, chia nhỏ việc tách biệt file/app và giao cho subagent.
-- *Yêu cầu phức tạp* (kiến trúc đa app/module, đổi DB schema MongoDB/Auth/Idempotency, concurrency): Giao phân tích cho **`hydrogen-high`** (hoặc **`hydrogen-xhigh`** nếu thiết kế DB từ đầu / cực khó) qua `node .agents/scripts/subagent-run.mjs --role hydrogen-high --mode plan --no-skills ...` *(hoặc `bash .agents/scripts/subagent-run.sh`)* để phân rã thành các sub-task rõ ranh giới file, rồi `Medium` chia việc cho worker thực thi.
+  - *Mặc định khuyến nghị (`Gemini 4 Hydrogen - Medium`):* Cân bằng tốc độ và độ sâu để triage, chia ranh giới file và tự làm việc nhỏ (1–2 file).
+  - *Chat nhanh (`Gemini 4 Hydrogen - Low` - Lễ tân):* Chỉ trả lời nhanh và sửa UI nhỏ nhặt. Khi chạm **4 Luật Gác Cổng** (DB schema/migration, $> 5$ file logic hoặc 3–5 file phức tạp/đa app, Auth/Payment/Security, lỗi lặp lại), **bắt buộc** điều phối qua `subagent-run.mjs --role hydrogen-medium|high|xhigh` *(tránh `invoke_subagent(Model="inherit")` vì sẽ bị kẹt ở `Low`)*.
+- *Việc vừa / tách track rõ:* Chia file sở hữu tách biệt 100%, giao worker theo bảng phân tầng bên dưới.
+- *Việc phức tạp* (kiến trúc đa app/module, DB từ đầu, Auth/Payment/Concurrency): Leo thang phân tích (`--mode plan --no-skills`) bằng `hydrogen-high` / `hydrogen-xhigh` (hoặc `Model="pro"`) rồi chia task cho worker.
 - **Auto-Escalate (Leo thang sau 2 lần fail):** Nếu tier `Low`/`Medium` sửa cùng một lỗi build/test thất bại **2 lần** liên tiếp, bắt buộc leo thang 1 lượt lên `hydrogen-high` hoặc `hydrogen-xhigh` qua `subagent-run.mjs` trước khi chạm trần dừng 3 lần.
-- **Giới hạn phiên:** Tránh giữ 1 phiên `XHigh` chạy 60–90 turn; sau `/act` nên dùng `/compact` gốc của CLI hoặc mở phiên mới trước khi `/review`.
+- **Giới hạn phiên:** Tránh giữ 1 phiên `XHigh` quá dài; sau `/act` nên chạy `/compact` gốc của CLI hoặc mở phiên mới trước khi `/review`.
 
-## 2. Bảng Phân Tầng Subagent (Gemini chủ lực — Claude hạn chế)
+## 2. Dual-Mode Subagent Routing (Windows, Linux/VPS & IDE)
 
-- **Native `invoke_subagent` (tác vụ nhẹ hoặc fallback khi không dùng CLI):**
-  - `Model="flash_lite"` (`TypeName="research"` | `"self"`): nhánh nhẹ, tiết kiệm cho khảo sát repo, đọc docs, thu thập `git diff`, sync 5 trụ cột docs cuối `/act`.
-  - `Model="inherit"` | `"flash"` | `"pro"`: đều chạy **Gemini 4 Hydrogen** (`inherit` giữ nguyên mức suy luận của phiên chính; `flash`/`pro` dùng cho nhánh song song hoặc phân tích sâu).
-- **CLI `node .agents/scripts/subagent-run.mjs --role <role> [--effort <low|medium|high|xhigh|max>] --mode <plan|default>` *(hoặc `bash .agents/scripts/subagent-run.sh`)*:**
-  - `hydrogen-low` *(Receptionist / Survey / Docs Sync — `--effort low`)*: quét log, grep, đọc/tóm tắt file lớn, đồng bộ docs, code CRUD/DTO/hook rõ spec.
-  - `hydrogen-medium` *(Senior Dev — `--effort medium`)*: triển khai module Service/Feature hoàn chỉnh theo plan, nối API/DB, viết unit test, chỉnh UI/component, `/fix` vừa.
-  - `hydrogen-high` *(Tech Lead — `--effort high`)*: đọc toàn cục, leo thang phân tích yêu cầu phức tạp (`--mode plan`), truy vết bug khó, Independent Review Gate.
+- **Ưu tiên CLI khi cần chọn đúng model & mức suy luận (`agy` có trong PATH):**
+  `node .agents/scripts/subagent-run.mjs --role <role> [--effort <low|medium|high|xhigh|max>] --mode <plan|default> --prompt "..."` *(trên Linux có thể dùng `bash .agents/scripts/subagent-run.sh`)*.
+  - `hydrogen-low` *(Receptionist / Survey / Docs Sync — `--effort low`)*: quét log, grep, đọc tóm tắt, docs sync, CRUD/DTO theo spec rõ.
+  - `hydrogen-medium` *(Senior Dev — `--effort medium`)*: triển khai module BE/FE theo plan, nối API/DB, viết unit test, chỉnh UI, `/fix` 2–3 file.
+  - `hydrogen-high` *(Tech Lead — `--effort high`)*: đọc toàn cục, lập `/plan` phức tạp, truy vết khó, Independent Review Gate.
   - `hydrogen-xhigh` *(Architect / Rescue — `--effort xhigh`)*: chỉ dùng khi thiết kế DB từ đầu, Auth/Payment/Security/Concurrency audit, hoặc giải cứu lỗi khi `Medium`/`High` fail 2 lần.
-  - `sonnet` / `opus` *(Hạn mức rất ít — HẠN CHẾ)*: Chỉ dùng khi thật cần (`opus --mode plan` cho phản biện chéo độc lập module tài chính/bảo mật trọng yếu, hoặc `sonnet` backup khi quota Gemini căng).
-  - *(Backup xoay profile OAuth khi cần:* `/usr/local/bin/spawn-worker <low|medium|high> "<nhiệm vụ>"`*).*
+- **Fallback Native `invoke_subagent`** (khi chạy trong GUI/IDE không dùng `agy` CLI, hoặc tác vụ nhẹ):
+  - `Model="flash_lite"` (`research`/`self`): nhánh nhẹ, tiết kiệm cho khảo sát repo, đọc docs, sync docs.
+  - `Model="inherit"` | `"flash"` | `"pro"`: đều chạy **Gemini 4 Hydrogen** (`inherit` kế thừa mức suy luận hiện tại; `flash`/`pro` dùng cho nhánh song song hoặc phân tích sâu).
+- **Quy tắc bắt buộc:** Ghi rõ model & tier trong ngoặc đơn `()` ở `Role` / `toolSummary` / báo cáo (ví dụ: `Docs Sync (Gemini 4 Hydrogen - Low)`, `Repo Scan (Gemini Flash Lite)`). Khi nhiều worker ghi file song song, chỉ định danh sách file sở hữu tách biệt 100%.
 
-## 3. Quy Tắc Đặt Tên Hiển Thị & An Toàn Song Song (BẮT BUỘC)
+## 3. Scoped Subagent Context (Tiết kiệm Token)
 
-- Mọi lần gọi subagent đều phải ghi rõ tên model và mức trong ngoặc đơn `()` ngay sau tên subagent ở `Role` (`invoke_subagent`), `toolSummary` (`subagent-run.sh`), và khi báo cáo cho user:
-  - Ví dụ `invoke_subagent`: `Role="Docs Sync Worker (Gemini Flash Lite)"`, `Role="Repo Research (Gemini Flash Lite)"`, `Role="Backend Worker (Gemini 4 Hydrogen - Medium)"`.
-  - Ví dụ `subagent-run.sh`: `toolSummary="UI Fix (Gemini 4 Hydrogen - Low)"`, `toolSummary="Docs Sync (Gemini 4 Hydrogen - Low)"`, `toolSummary="Plan Escalation (Gemini 4 Hydrogen - High)"`, `toolSummary="Second Opinion (Claude Opus 4.6)"`.
-- Không truyền `--effort` khi gọi Claude; khi chạy nhiều worker ghi file song song, bắt buộc chỉ định danh sách file sở hữu tách biệt 100%.
+- **Nguyên tắc tránh cold-start thừa:** Mỗi lần gọi `subagent-run.mjs` là mở một phiên `agy` mới hoàn toàn (không dùng chung prompt cache của phiên chính). **Không** tách subagent cho việc nhỏ (`git status`, `git diff --stat`, `grep` vài file, hoặc sửa 1–2 dòng `CHANGELOG.md`/`SRS_SDD.md`); phiên chính tự làm trực tiếp để tận dụng cache. Chỉ gọi subagent khi cần quét rộng ($> 5$ file/log dài), chia track song song, hoặc phản biện độc lập.
+- Khi gọi subagent qua `subagent-run.mjs`, ưu tiên truyền:
+  - `--no-skills`: tắt mở rộng slash command / skill với các tác vụ chuyên biệt đã mô tả rõ trong prompt (đọc log, sync docs, review, code theo spec rõ).
+  - `--app <name>` (hoặc `--cwd <dir>`): khóa thư mục làm việc vào đúng app/package mục tiêu khai báo trong `.agents/project.json` (`apps[]`).
+  - `--mode plan` tự động bỏ qua Stop hook `verify-on-stop.js`; với worker chỉ sửa docs/non-code có thể truyền thêm `--no-verify`.
+- Prompt giao việc phải khoanh rõ file/module mục tiêu, yêu cầu trả báo cáo ngắn (`Files changed`, `Commands & exit code`, `Risks`) và **không** tự ý đọc rules/skills/docs ngoài phạm vi.
 
-## 4. Scoped Subagent Context (Tiết kiệm Token)
+## 4. Independent Review Gate (Chặn Blocker & Major trước khi chốt DoD)
 
-- **Tránh cold-start thừa:** Mỗi lần gọi `subagent-run.mjs` là mở phiên `agy` mới hoàn toàn (mất prompt cache phiên chính). **Không** tách subagent cho việc nhỏ (`git status`, `git diff --stat`, `grep` vài file, sửa 1–2 dòng `CHANGELOG.md`/`SRS_SDD.md`); phiên chính tự làm trực tiếp. Chỉ gọi subagent khi quét rộng $> 5$ file/log dài, chia track song song hoặc phản biện độc lập.
-- Khi gọi worker qua `subagent-run.mjs`, luôn ưu tiên:
-  - `--no-skills` cho tác vụ chuyên biệt đã nêu rõ yêu cầu (đọc log, sync docs, review, code theo spec rõ) để tắt mở rộng slash command / skill.
-  - `--app <backend|web|internal|moving|admin>` khi task chỉ nằm trong 1 app để khóa `--cwd` vào app đó (Stop hook `verify-on-stop.js` vẫn typecheck đúng app khi ở `--mode default`).
-  - `--mode plan` tự động bỏ qua Stop hook `verify-on-stop.js`; với worker sửa docs/non-TS có thể truyền thêm `--no-verify`.
-- Prompt giao việc phải khoanh rõ danh sách file/module mục tiêu, yêu cầu worker trả báo cáo ngắn (`Files changed`, `Commands & exit code`, `Risks`) và **không** đọc tài liệu ngoài phạm vi.
-
-## 5. Independent Review Gate (Có điều kiện — Tránh review kép)
-
-- **Chỉ kích hoạt** khi thỏa 1 trong 3 điều kiện: (1) có chạy nhiều worker subagent song song, (2) chạm Auth / Thanh toán / Bảo mật / DB Schema / Concurrency, hoặc (3) thay đổi lớn ($> 5$ file hoặc đa app). Với thay đổi $\le 5$ file thông thường do 1 phiên chính tự thực hiện và đã pass `lint`/`typecheck`/`test`, **bỏ qua** bước này (và không cần chạy lại `/review` riêng sau đó).
-- Khi kích hoạt, Orchestrator **bắt buộc** mở **một phiên Reviewer Subagent hoàn toàn mới** (tách biệt hoàn toàn conversation của worker) để phản biện độc lập trước khi chốt DoD.
+- **Điều kiện kích hoạt:** Chạy cho **mọi `/act` có sửa code logic** (tăng độ tin cậy, tránh phải mở phiên mới chạy `/review` lại). Chỉ **bỏ qua** khi thay đổi chỉ thuần sửa UI/CSS nhỏ nhặt hoặc chỉ sửa tài liệu/config không ảnh hưởng logic.
+- Khi kích hoạt, Orchestrator **bắt buộc** mở **một phiên Reviewer Subagent hoàn toàn mới** (tách biệt hoàn toàn lịch sử hội thoại với worker/phiên chính) để phản biện độc lập trước khi sang Doc Sync & Commit.
 - **Cách gọi:**
   `node .agents/scripts/subagent-run.mjs --role hydrogen-high --mode plan --no-skills --json-schema .agents/scripts/review-schema.json`
-  *(dùng `--role opus` cho thay đổi tài chính/auth/bảo mật trọng yếu; hoặc fallback `invoke_subagent(TypeName="research", Model="pro", Role="Independent Reviewer (Gemini 4 Hydrogen - High)")` nếu không dùng được CLI)*.
+  *(dùng `--role hydrogen-xhigh` cho thay đổi tài chính/auth/bảo mật trọng yếu; hoặc fallback `invoke_subagent(TypeName="research", Model="pro", Role="Independent Reviewer (Gemini 4 Hydrogen - High)")` nếu không dùng được CLI)*.
 - **Đầu vào cho Reviewer (cô đọng, đúng phạm vi):**
   1. Yêu cầu gốc / Tasks trong plan.
-  2. Tóm tắt báo cáo từ các worker.
-  3. Diff lọc đúng phạm vi: `git status --short` + `git diff -- <Affected Files>` (tránh lẫn diff ngoài plan trên monorepo).
-  4. Checklist DoD & quy chuẩn (`backend.md` / `frontend.md`).
-- **Xử lý kết quả:** Nếu `verdict === "BLOCKED"` (có `blockers`), Orchestrator bắt buộc giao worker sửa dứt điểm và verify lại trước khi chốt DoD.
+  2. Tóm tắt báo cáo từ các worker (nếu có).
+  3. Diff lọc đúng phạm vi: `git status --short` + `git diff -- <Affected Files>` (tránh lẫn thay đổi khác).
+  4. Checklist DoD & stack rules tương ứng của dự án.
+- **Xử lý kết quả:** Reviewer trả `verdict === "BLOCKED"` nếu còn bất kỳ lỗi **Blocker hoặc Major** nào (các lỗi **Minor** đưa vào `warnings`, không chặn DoD). Khi bị `BLOCKED`, Orchestrator bắt buộc xử lý dứt điểm `blockers` và chạy lại Verify trước khi chốt DoD. Khi Gate trả `PASS`, không cần chạy thêm phiên `/review` riêng trừ khi có sửa đổi mới.
 
-## 6. Conditional Doc Sync & Deployment
+## 5. Tài Liệu & Auto-Archive (Conditional Doc Sync)
 
-- **Conditional Doc Sync (chỉ sửa file thuộc phạm vi thay đổi):**
-  - `SRS_SDD.md`: chỉ thêm 1 dòng Document History.
-  - `CHANGELOG.md`: vượt 600 dòng tự archive phần cũ sang `.agents/docs/changelogs/CHANGELOG_ARCHIVE_V<N>.md`.
-  - `srs_sdd_<app>.md`: chỉ cập nhật khi đổi Business Rule / Kiến trúc của app tương ứng (`srs_sdd_backend.md`, `srs_sdd_fe_laundry.md`, `srs_sdd_fe_internal.md`, `srs_sdd_fe_moving.md`, `srs_sdd_fe_admin.md`).
-  - `DATABASE_DICTIONARY.md`: chỉ cập nhật khi đổi Schema / Collection / Field / Index MongoDB.
-  - `CODEBASE_ATLAS.md`: chỉ cập nhật khi thêm/xóa Route / Endpoint / Controller / Service / Hook chính.
-- **Deployment & CI/CD:** `dev` (dev hàng ngày, không chạy GitHub Actions) | `build` (merge để test CI build/push GHCR) | `master`/`main` (CD deploy Production VPS). Client env (`NEXT_PUBLIC_*`, `VITE_*`) truyền qua GitHub Secrets build args.
+- Chỉ cập nhật file thuộc phạm vi thay đổi (dùng `grep -n` + `edit_file`, tránh đọc nguyên file lớn):
+  - `SRS_SDD.md`: 1 dòng vào Document History (chỉ sửa kiến trúc khi đổi Topology/Stack).
+  - `CHANGELOG.md`: ghi theo Plan/Fix; vượt `docs.maxChangelogLines` (mặc định 600 dòng) tự archive khối cũ sang `.agents/docs/changelogs/CHANGELOG_ARCHIVE_V<N>.md`.
+  - `DATABASE_DICTIONARY.md`: chỉ sửa khi đổi Schema/Field/Index (STT liên tục 1..N, xóa triệt để bảng đã gỡ).
+  - `CODEBASE_ATLAS.md`: chỉ sửa khi thêm/xóa Endpoint / Controller / Service / Route / Page / Modal chính.
+  - `srs_sdd/srs_sdd_<app>.md` *(nếu dự án monorepo có chia phân hệ)*: cập nhật phân hệ tương ứng.
+- Giữ tối đa `docs.maxActivePlans` (mặc định 10) plan đang hoạt động tại `.agents/docs/plans/` (plan `Done` cũ chuyển vào `plans/archive/`).
