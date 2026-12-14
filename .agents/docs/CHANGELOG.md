@@ -2,6 +2,19 @@
 
 Tài liệu ghi nhận toàn bộ lịch sử tiến hóa, các giai đoạn nâng cấp, bugfix và triển khai tính năng của Hệ sinh thái Công ty Thanh Xuân qua từng Plan.
 
+## 2026-12-15
+
+### Feat (`Plan 75`, `fe-nextjs-thanhxuan-laundry` & `be-nestjs-thanhxuan`): Tối Ưu Website Giới Thiệu Dịch Vụ & Luồng Form Liên Hệ
+
+- **Thay đổi Backend (`be-nestjs-thanhxuan`):**
+  1. **`CreateContactDto` & `ContactsController`:** Chuẩn hóa SĐT (`+84`, khoảng trắng, dấu chấm/gạch ngang), validate regex neo `^...$` cho di động/máy bàn VN, bổ sung trường honeypot `website` (bỏ qua lưu DB & gửi mail khi non-empty) và `@Throttle({ default: { limit: 5, ttl: 60000 } })` trên `POST /contacts`.
+  2. **`MailService`:** Đổi thương hiệu template `contact.created` sang `Thanh Xuân Laundry` và thêm `escapeHtml` chống chèn HTML từ payload người dùng.
+  3. **Tests:** Thêm `create-contact.dto.spec.ts` và bổ sung test honeypot trong `contacts.controller.spec.ts` (`jest -- contacts` pass 3/3 suites, 11/11 tests).
+- **Thay đổi Frontend (`fe-nextjs-thanhxuan-laundry`):**
+  1. **Media & Layout:** Đổi fallback `HeroVideoModalComponent` từ YouTube sang `/videos/thanhxuan.mp4`, bỏ truyền trùng `heroVideoUrl` xuống `WhyChooseUsSectionComponent`, bỏ hardcode `index === 1` ở `ServicesGridComponent`, thay ảnh fallback Unsplash ở `/gioi-thieu` bằng `/images/services-hero.webp`, gỡ `max-w-3xl` bóp hẹp `<Contact />`, chuyển `<img>` sang `next/image` ở `ServiceCategoryDetail.tsx`, và truyền `initialSettings` từ `(public)/layout.tsx` vào `DraggableFloatingContactComponent`.
+  2. **Module `contacts/`:** Tách `contact-form.schema.ts` & `ContactTrustSidebar.tsx` (đưa `ContactPage.tsx` còn 258 dòng), chuyển `email`/`address` thành optional, thêm `placeholder`/`autoComplete`/honeypot ẩn/`aria-live`, sửa `submitContactAction` đọc lỗi an toàn (`res.text()` fallback & thông báo 429) và xóa dead code `usePublicContacts.ts`.
+- **Kiểm chứng:** BE (`jest -- contacts`, `nest build`) & FE (`tsc --noEmit`, `next build`) pass; Independent Review Gate (`PASS`).
+
 ## 2026-12-14
 
 ### Fix (`fe-nextjs-thanhxuan-laundry`): Cập Nhật Giao Diện & Nội Dung 4 Section Trang Chủ
