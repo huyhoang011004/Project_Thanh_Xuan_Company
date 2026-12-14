@@ -2,6 +2,17 @@
 
 Tài liệu ghi nhận toàn bộ lịch sử tiến hóa, các giai đoạn nâng cấp, bugfix và triển khai tính năng của Hệ sinh thái Công ty Thanh Xuân qua từng Plan.
 
+## 2026-12-14
+
+### Fix (`fe-nextjs-thanhxuan-laundry`): Cập Nhật Giao Diện & Nội Dung 4 Section Trang Chủ
+
+- **Thay đổi đã thực hiện:**
+  1. **`IntroSectionComponent.tsx` & `AnimatedCounterComponent.tsx`:** Bổ sung `displayText` cho thẻ thống kê và chuyển ô thứ 3 sang `Định kỳ` (`Dịch Vụ Định Kỳ` / `Theo ngày / tuần / tháng`).
+  2. **`ServicesGridComponent.tsx`:** Đổi nền section sang trắng (`bg-white dark:bg-slate-950`), cập nhật nội dung ô thứ 2 thành `Tổng vệ sinh nhà hàng` (*"Thi công vệ sinh các hạng mục như vệ sinh bếp, sàn, tường, trần... định kì."*), và hỗ trợ trường `videoUrl` tùy chọn qua `HeroVideoPlayer`.
+  3. **`AutomatedConveyorWorkflowComponent.tsx`:** In hoa toàn bộ tiêu đề (`uppercase`) và đổi nền sang xanh dương đồng bộ logo (`bg-[#1181c0]`).
+  4. **`WhyChooseUsSectionComponent.tsx` & `HomePage.tsx`:** In hoa toàn bộ tiêu đề (`uppercase`), đổi nền sang trắng (`bg-white dark:bg-slate-950`) và thay ảnh tĩnh bằng video trang chủ (`homepageConfig.heroVideoUrl` qua `HeroVideoPlayer`, giữ ảnh làm fallback).
+- **Kiểm chứng:** `eslint` trên 6 file sửa đổi và `pnpm exec tsc --noEmit` pass 100%.
+
 ## 2026-12-09
 
 ### UI & Tối ưu (`fe-nextjs-thanhxuan-laundry`): Logo SVG, Hero/Intro/Footer, Trang `/vesinh` & Nén Video Nền
