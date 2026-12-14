@@ -47,6 +47,6 @@ description: Quy ước an toàn cốt lõi, chiến lược 2 luồng, DoD và 
 ## 4. Chống Phình Context & Context Health
 
 - Dùng `grep`/`rg` định vị trước rồi `read_file` theo `StartLine`/`EndLine` (~40–100 dòng); giới hạn output terminal (`head`, `tail`, `--stat`); sửa cục bộ bằng `edit_file`; gộp tool call song song; **Zero Polling** (đợi reactive wakeup cho tác vụ nền/subagent).
-- Cuối mỗi câu trả lời kỹ thuật lớn hoặc kết thúc chặng `/act` / `/review`, đính kèm 1 dòng:
-> 🧭 *[Context: <An toàn / Nên cô đọng> | Khuyến nghị `/compact` sau khi hoàn tất Plan hoặc khi phiên vượt ~15–20 lượt]*
-- Dưới 50k: An toàn | 50k - 100k: Cần lưu ý | Trên 100k: Quá tải (cần chạy /compact gốc của CLI hoặc mở phiên mới)
+- Cuối mỗi câu trả lời kỹ thuật lớn hoặc kết thúc chặng `/act` / `/review`, ước lượng token theo công thức: **Nền cố định (`~13k–15k` tokens: system prompt, tools, rules) + `~12` tokens/dòng file đã đọc + `~1` token/`3.5` ký tự output terminal & hội thoại (`~1.5k–3k`/lượt)** *(nếu cần số chính xác 100% trước khi `/compact`, đọc dòng cuối `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl` để lấy `input_tokens + cache_read_tokens + output_tokens`)*, rồi đính kèm 1 dòng:
+> 🧭 *[Context Health: ~Xk tokens | Trạng thái: An toàn / Cần lưu ý / Quá tải | Gõ `/compact` khi cần cô đọng]*
+- Dưới 50k: **An toàn** | 50k–100k: **Cần lưu ý** (cân nhắc `/compact`) | Trên 100k: **Quá tải** (cần chạy `/compact` gốc của CLI hoặc mở phiên mới).
