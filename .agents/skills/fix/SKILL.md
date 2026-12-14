@@ -31,7 +31,7 @@ Phải DỪNG và đề nghị chuyển sang `/plan` khi gặp bất kỳ điề
 
 **Bước 0 - Tiếp nhận & Baseline**
 - Thiếu triệu chứng/cách tái hiện quan trọng thì hỏi tối đa 3 câu.
-- Chạy `git status` và `git fetch` (nếu đầu phiên chưa đồng bộ và working tree sạch nhưng `behind` remote thì tự động `git pull`; có thay đổi/conflict thì dừng báo user), kiểm tra baseline liên quan; lỗi baseline không thuộc phạm vi thì chỉ ghi chú.
+- Kiểm tra baseline liên quan; lỗi baseline không thuộc phạm vi thì chỉ ghi chú.
 - Nếu cần đọc $> 5$ file hoặc quét log lớn, dùng subagent nhẹ (`subagent-run.mjs --role hydrogen-low --mode plan --no-skills --app <name>` hoặc `invoke_subagent(TypeName="research", Model="flash_lite", Role="Root Cause Research (Gemini Flash Lite)")`); phạm vi nhỏ $\le 5$ file thì phiên chính tự đọc trực tiếp để tận dụng cache. Lỗi concurrency/race-condition khó mới leo thang `hydrogen-high --mode plan --no-skills` / `Model="pro"`. Nếu có giao worker subagent sửa code song song, bắt buộc mở phiên Reviewer độc lập (`--role hydrogen-high --mode plan --no-skills --json-schema .agents/scripts/review-schema.json`) kiểm tra diff trước khi báo cáo Pha 1.
 
 **Bước 1 - Tái hiện & Truy vết Root Cause**
@@ -47,7 +47,7 @@ Xuất báo cáo súc tích theo định dạng dưới đây và **DỪNG** h�
 **Bước 4 - Pha 2 (chỉ chạy khi user duyệt OK / yêu cầu push gộp)**
 - Chạy verify (`lint`, `typecheck`, `test` liên quan theo `.agents/project.json`; chỉ chạy `build` khi đổi config, routing/SSR hoặc dependency), lọc ngắn output (`--quiet` hoặc `| tail -n 30`).
 - Cập nhật `.agents/docs/CHANGELOG.md` (chỉ cập nhật `SRS_SDD.md` nếu đổi kiến trúc/FR/contract).
-- Commit và push gộp lên `git.devBranch` (cấm push `master`/`main`).
+- Kiểm tra `git status`, commit, chạy `git fetch` (nếu có code mới trên GitHub thì **luôn `git pull` về trước**, dừng báo user nếu conflict) rồi mới push gộp lên `git.devBranch` (cấm push `master`/`main`).
 
 ### ĐỊNH DẠNG BÁO CÁO
 

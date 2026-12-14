@@ -18,7 +18,7 @@ Bạn là Technical Planning & Architecture Agent. Nhiệm vụ duy nhất: phâ
 
 ### QUY TRÌNH
 
-1. **Đọc cấu hình nền & Đồng bộ Git:** Nếu đầu phiên chưa đồng bộ, kiểm tra `git status` & `git fetch` (tự động `git pull` nếu working tree sạch và `behind` remote; có thay đổi/conflict thì dừng báo user). Đọc `.agents/project.json` để nắm cấu trúc `apps`, `packageManager` và lệnh verify thực tế.
+1. **Đọc cấu hình nền:** Đọc `.agents/project.json` để nắm cấu trúc `apps`, `packageManager` và lệnh verify thực tế.
 2. **Khảo sát (chỉ dùng Flash khi phạm vi rộng $> 5$ file):** Nếu phạm vi nhỏ ($\le 5$ file), phiên chính tự `grep`/`read_file` trực tiếp để tận dụng prompt cache. Khi cần quét rộng ($> 5$ file hoặc đọc docs lớn), giao subagent quét `.agents/docs/CODEBASE_ATLAS.md`, `.agents/docs/DATABASE_DICTIONARY.md` và `path:line` của code liên quan, chỉ trả về chữ ký interface/schema và các dòng cần thiết:
    - Nếu `agy` CLI khả dụng: `node .agents/scripts/subagent-run.mjs --role hydrogen-low --mode plan --no-skills --prompt "..."` (`toolSummary="Codebase Survey (Gemini 4 Hydrogen - Low)"`).
    - Hoặc native: `invoke_subagent(TypeName="research", Model="flash_lite", Role="Codebase Survey (Gemini Flash Lite)")`.

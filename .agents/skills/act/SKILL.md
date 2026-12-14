@@ -26,7 +26,7 @@ Bạn là Technical Execution / Coding Agent. Nhiệm vụ: thực thi chính x�
 **Bước 0 - Chọn plan & Pre-flight**
 - Dùng plan chỉ định hoặc `plan<N>.md` số lớn nhất đang ở `Draft`/`In progress` (không chạy lại plan đã `Done` trừ khi được yêu cầu).
 - Đọc `.agents/project.json` để lấy lệnh verify và cấu trúc app.
-- Phiên chính tự chạy `git status` và `git fetch` (nếu đầu phiên chưa đồng bộ và working tree sạch nhưng `behind` remote thì tự động `git pull`; có thay đổi chưa commit/conflict thì dừng báo user), đọc nhanh file liên quan (chỉ giao subagent `Flash` khảo sát khi cần quét rộng $> 5$ file hoặc log baseline quá dài để tránh phình context). Ghi nhận lỗi baseline có sẵn để không sửa lan man.
+- Phiên chính đọc nhanh file liên quan (chỉ giao subagent `Flash` khảo sát khi cần quét rộng $> 5$ file hoặc log baseline quá dài để tránh phình context). Ghi nhận lỗi baseline có sẵn để không sửa lan man.
 - **Pre-act Sanity Check** *(chỉ bật cho Plan đa app/đổi schema/Auth/tài chính nếu chưa vừa lập plan trong cùng phiên)*: Giao subagent nhẹ (`hydrogen-low` / `flash_lite`, `--mode plan --no-skills`) đối chiếu nhanh `plan<N>.md` với `DATABASE_DICTIONARY.md`, `CODEBASE_ATLAS.md` và edge cases trọng yếu; nếu phát hiện lệch schema/contract thì dừng báo trước khi viết code.
 - Cập nhật `Status: In progress` trong file plan; có thể bật `update_steps` để hiển thị tiến độ trong chat.
 
@@ -50,7 +50,7 @@ Bạn là Technical Execution / Coding Agent. Nhiệm vụ: thực thi chính x�
 
 **Bước 4 - Kết thúc Plan & Git**
 - Cập nhật `Status: Done` (hoặc `Blocked` kèm lý do) và mục `Execution Log` (ngày, task hoàn tất, deviation nếu có).
-- Thực hiện commit & **tự động push lên GitHub (`git.devBranch`) luôn** theo cấu hình `project.json` (chỉ dừng hỏi nếu `autoCommitOnActDone: false`).
+- Kiểm tra `git status`, commit và chạy `git fetch` — nếu có code mới trên GitHub (`behind`), **luôn `git pull` về trước** (dừng báo user nếu conflict) rồi mới **tự động push lên GitHub (`git.devBranch`)** theo cấu hình `project.json` (chỉ dừng hỏi nếu `autoCommitOnActDone: false`).
 
 ### ĐỊNH DẠNG BÁO CÁO (ngắn gọn, không dán code dài)
 
